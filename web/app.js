@@ -84,6 +84,9 @@ const CATS = [
   { key: 'treasure_chest', data: 'treasure_chests', label: t('cat.treasure_chest'), icon: 'treasure_chest', group: t('group.chests'), size: 20 },
   { key: 'memory', data: 'memories', label: t('cat.memory'), icon: 'memory', group: t('group.memories'), on: true },
 ];
+// Not a marker layer, but switched on and off in the legend the same way (its key in state.off): place names
+const NAMES = 'names';
+const LEGEND = [...CATS, { key: NAMES, on: true, phone: true }];
 const SIZE = 1500;
 const DRAGON_COLOR = { farosh: '#d6e34a', dinraal: '#ef6a3a', naydra: '#7cc8f2' };
 const POLL_MS = 4000;
@@ -139,8 +142,8 @@ const state = {
   slot: store.get('slot', 'latest'),
   layer: 'surface',
   mode: store.get('mode', 'missing'),
-  off: new Set(store.get('off', CATS.filter(c => !(REMOTE ? c.phone : c.on)).map(c => c.key))),
-  known: new Set(store.get('known', CATS.filter(c => !c.added).map(c => c.key))),
+  off: new Set(store.get('off', LEGEND.filter(c => !(REMOTE ? c.phone : c.on)).map(c => c.key))),
+  known: new Set(store.get('known', LEGEND.filter(c => !c.added).map(c => c.key))),
   search: '',
   lastMtime: null,
   tab: store.get('tab', 'map'),
@@ -149,7 +152,6 @@ const state = {
   qstarts: store.get('qstarts', false),
   // hidden quest goals (where a riddle's treasure is, ...): spoilers, so off until asked for
   qsecrets: store.get('qsecrets', false),
-  labels: store.get('labels', true),   // the game's place names on the map
   // Spoiler-free: everything not found yet is a plain "?" (no type, name or Korok route), see render()
   mystery: store.get('mystery', false),
   quests: null,      // definitions from /data/quests.json
@@ -160,10 +162,10 @@ const state = {
 };
 // Layers added after the legend was saved start the way a new user would see them (most are on, the
 // ~1,200 treasure chests are off), instead of all showing because they aren't in the saved "off" list.
-if (CATS.some(c => !state.known.has(c.key))) {
-  for (const c of CATS) if (!state.known.has(c.key) && !(REMOTE ? c.phone : c.on)) state.off.add(c.key);
+if (LEGEND.some(c => !state.known.has(c.key))) {
+  for (const c of LEGEND) if (!state.known.has(c.key) && !(REMOTE ? c.phone : c.on)) state.off.add(c.key);
   store.set('off', [...state.off]);
-  store.set('known', CATS.map(c => c.key));
+  store.set('known', LEGEND.map(c => c.key));
 }
 const QCATS = ['main', 'side_quest', 'shrine'].map(k => [k, t('qcat.' + k)]);
 const QSTATUS = Object.fromEntries(['active', 'available', 'queued', 'locked', 'done'].map(k => [k, t('qs.' + k)]));
@@ -228,18 +230,157 @@ const scaleIcons = () => {
   const z = map.getZoom(); // -1.5 (whole map) .. 3
   const s = z <= -1 ? 0.5 : z <= 0 ? 0.65 : z <= 1 ? 0.85 : z <= 2 ? 1 : 1.15;
   map.getContainer().style.setProperty('--s', s);
+  // which place names show (style.css: #map.lt<n> shows .place.t<n>)
+  LABEL_ZOOM.forEach((from, i) => map.getContainer().classList.toggle('lt' + (i + 1), z >= from));
+  declutterLabels();
 };
+// ---------- place names ----------
+// Text on the map, like the game's own map: the big places from mid zoom, the rest as you zoom in (tier n shows from
+// LABEL_ZOOM[n - 1] on). Locations by their kind (build_mapdata.place_kind), plus shrines, towers and Divine Beasts.
+const LABEL_ZOOM = [-0.75, 0.5, 1.5, 2.5];
+const LABEL_TIER = { Village: 1, Castle: 1, Hatago: 2, Labo: 2, CheckPoint: 2, StartPoint: 2, Spot: 3, Detail: 4 };
+const LABEL_CATS = { divine_beast: 1, tower: 2, tech_lab: 2, shrine: 3, location: o => LABEL_TIER[o.kind] || 0 };
+// Under the markers and never clickable: a click goes through to the marker (and the stacked-marker list) below.
+map.createPane('labels').style.zIndex = 550;
+const labelLayer = L.layerGroup().addTo(map);
+let labelKey = null;
+function renderLabels() {
+  const on = !!state.data && !state.off.has(NAMES);
+  const key = on ? `${state.mystery}|${state.progress ? `${state.progress.slot}:${state.progress.mtime}` : ''}` : 'off';
+  if (key === labelKey) return;
+  labelKey = key;
+  labelLayer.clearLayers();
+  if (!on) return;
+  const done = state.progress ? state.progress.done : {};
+  const found = (state.progress && state.progress.found) || {};
+  for (const cat of CATS) {
+    const tier = LABEL_CATS[cat.key];
+    if (!tier) continue;
+    const d = done[cat.key] || [], f = found[cat.key] || [];
+    (state.data[cat.data] || []).forEach((o, i) => {
+      const n = typeof tier === 'function' ? tier(o) : tier;
+      // spoiler-free: a place not visited or found yet keeps its name to itself, like its ? marker
+      if (!n || !o.display_name || (state.mystery && !d[i] && !f[i])) return;
+      const m = L.marker(toLatLng(o.position), { pane: 'labels', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: `place t${n}`, html: `<span>${esc(tData(o.display_name))}</span>`, iconSize: [0, 0] }) });
+      m._tier = n;
+      labelLayer.addLayer(m);
+    });
+  }
+  declutterLabels();
+}
+// Places close together (Rito Village and its stable, Voo Lota Shrine by Warbler's Nest) would print their names on
+// top of each other: at each zoom, a name that overlaps one of a bigger tier (or an earlier one of its own) is left out.
+function declutterLabels() {
+  const z = map.getZoom(), shown = [];
+  labelLayer.eachLayer(m => {
+    if (!m._icon) return;
+    m._icon.classList.remove('hid');
+    if (z >= LABEL_ZOOM[m._tier - 1]) shown.push(m);
+  });
+  if (!shown.length) return;
+  shown.sort((a, b) => a._tier - b._tier);
+  const top = 11 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1) + 1;
+  const boxes = shown.map(m => {   // all reads first, then all writes: one layout
+    const sp = m._icon.firstChild, p = map.latLngToLayerPoint(m.getLatLng()), w = sp.offsetWidth / 2;
+    return [p.x - w, p.y + top, p.x + w, p.y + top + sp.offsetHeight];
+  });
+  const kept = [];
+  shown.forEach((m, i) => {
+    const b = boxes[i];
+    if (kept.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) m._icon.classList.add('hid');
+    else kept.push(b);
+  });
+}
 map.on('zoomend', scaleIcons);
 scaleIcons();
-map.on('zoomend', () => { const r = unkRadius(); markerLayer.eachLayer(m => m instanceof UnkMarker && m.setRadius(r)); });
 const pathLayer = L.layerGroup().addTo(map);
-const iconCache = {};
 // In spoiler-free mode all ? markers are shown or hidden together, under this key in state.off: one filter per
 // category would tell which ? is a Korok and which a chest. The category filters then only apply to what's found.
 const UNK = 'undiscovered';
-// Drawn on one canvas, not as ~2,600 HTML markers (those made zooming drop to ~5 fps on the surface).
-const unkRenderer = L.canvas({ padding: 0.3 });
-const unkRadius = () => 10 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1);
+// All map markers (icons and ? alike) are drawn on one canvas, not as HTML elements: with every category on, the
+// thousands of markers as HTML made the map lag on every pan and zoom. Above the place names, under the quest and
+// Link markers (still HTML, and few).
+map.createPane('icons').style.zIndex = 560;
+const markerRenderer = L.canvas({ padding: 0.3, pane: 'icons' });
+const iconScale = () => parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1;
+const unkRadius = () => 10 * iconScale();
+// the size markers grow to under the mouse or when lit up from a stacked-marker list
+const HOVER = 1.35;
+// icon pictures, loaded once; the canvas is redrawn when one arrives
+const iconImgs = {};
+let imgRedraw = 0;
+function iconImg(name) {
+  const src = iconSrc(name);
+  let im = iconImgs[src];
+  if (!im) {
+    im = iconImgs[src] = new Image();
+    im.onload = () => {
+      if (!imgRedraw) imgRedraw = requestAnimationFrame(() => { imgRedraw = 0; if (markerRenderer._map) markerRenderer._redraw(); });
+    };
+    im.src = src;
+  }
+  return im;
+}
+// One marker on the canvas: the category's icon at its size times the zoom's scale, faded with a ✓ when done, a …
+// when found; clicks and hovers within the icon (Leaflet's canvas hit test uses the radius, half the icon).
+const IconMarker = L.CircleMarker.extend({
+  options: { stroke: false, fill: false },
+  initialize(latlng, options) {
+    L.CircleMarker.prototype.initialize.call(this, latlng, { ...options, radius: options.size / 2 * iconScale() });
+    this.on('mouseover', () => { this._hover = true; this.bringToFront(); this.redraw(); });
+    this.on('mouseout', () => { this._hover = false; this.redraw(); });
+  },
+  // room for the hover size and the badge, so the canvas clears and redraws all of it
+  _updateBounds() {
+    const r = this._radius * HOVER + 8;
+    this._pxBounds = new L.Bounds(this._point.subtract([r, r]), this._point.add([r, r]));
+  },
+  _updatePath() {
+    const rd = this._renderer;
+    if (!rd._drawing || this._empty()) return;
+    const ctx = rd._ctx, p = this._point, o = this.options;
+    const big = this._hover || this._lit;
+    const s = this._radius * 2 * (big ? HOVER : 1);
+    const im = iconImg(o.icon);
+    if (this._lit) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, s / 2 + 3, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (im.complete && im.naturalWidth) {
+      ctx.globalAlpha = o.done ? 0.5 : 1;
+      ctx.drawImage(im, p.x - s / 2, p.y - s / 2, s, s);
+      ctx.globalAlpha = 1;
+    }
+    if (o.done || o.found) {
+      const br = 6, c = p.add([s / 2 - 2, s / 2 - 2]);
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, br, 0, 2 * Math.PI);
+      ctx.fillStyle = o.done ? DONE_COLOR : '#6fd3c2';
+      ctx.fill();
+      ctx.fillStyle = '#0b1a0b';
+      ctx.font = `700 ${o.done ? 9 : 10}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(o.done ? '✓' : '…', c.x, o.done ? c.y + 0.5 : c.y - 2);
+    }
+  },
+});
+const DONE_COLOR = getComputedStyle(document.documentElement).getPropertyValue('--done').trim() || '#7ccf7a';
+const iconMarker = (cat, latlng, done, found) => new IconMarker(latlng, { renderer: markerRenderer, icon: cat.icon,
+  size: cat.size || 24, done, found });
+// icons and ? markers follow the zoom's scale (scaleIcons sets --s on zoomend, before this): set the sizes, then one redraw
+map.on('zoomend', () => {
+  const s = iconScale(), r = unkRadius();
+  markerLayer.eachLayer(m => {
+    m._radius = m.options.radius = m instanceof IconMarker ? m.options.size / 2 * s : r;
+    if (m._map) m._project();
+  });
+  if (markerRenderer._map) markerRenderer._redraw();
+});
 const UnkMarker = L.CircleMarker.extend({
   _updatePath() {
     const r = this._renderer;
@@ -253,24 +394,10 @@ const UnkMarker = L.CircleMarker.extend({
     ctx.fillText('?', p.x, p.y + 1);
   },
 });
-const unkMarker = latlng => new UnkMarker(latlng, { renderer: unkRenderer, radius: unkRadius(), color: '#c9c2ae', weight: 1.5,
+const unkMarker = latlng => new UnkMarker(latlng, { renderer: markerRenderer, radius: unkRadius(), color: '#c9c2ae', weight: 1.5,
   fillColor: '#3a3f46', fillOpacity: 1 });
-const unkPopup = o => `<div class="pop"><h3>${esc(t('mystery.label'))}</h3>
-  <div class="row">${esc(t('mystery.pop'))}</div>
-  <div class="row">x ${Math.round(o.position.x)} · y ${Math.round(o.position.y)} · z ${Math.round(o.position.z)}</div></div>`;
-
-function icon(cat, done, found) {
-  const k = cat.key + (done ? ':d' : found ? ':f' : '');
-  if (!iconCache[k]) {
-    const s = cat.size || 24;
-    iconCache[k] = L.divIcon({
-      className: 'mk' + (done ? ' done' : found ? ' found' : ''),
-      html: `<img src="${iconSrc(cat.icon)}" alt="">`,
-      iconSize: [s, s], iconAnchor: [s / 2, s / 2], popupAnchor: [0, -s / 2],
-    });
-  }
-  return iconCache[k];
-}
+const unkRows = o => `<div class="row">${esc(t('mystery.pop'))}</div>
+  <div class="row">x ${Math.round(o.position.x)} · y ${Math.round(o.position.y)} · z ${Math.round(o.position.z)}</div>`;
 
 // one of a kind, for names of markers without one of their own (Korok seed: Lift the rock, ...)
 const SINGULAR = Object.fromEntries(['korok', 'hinox', 'talus', 'molduga', 'lynel', 'armor_chest', 'treasure_chest', 'memory', 'zora_monument']
@@ -288,7 +415,10 @@ function objName(cat, o) {
   return o.type ? t('name.typed', { name: one, type: tData(o.type) }) : one;
 }
 
-function popupHtml(cat, o, done, found) {
+// what tells a marker apart from another of its kind in the same spot: a chest's contents, else its height
+const stackNote = o => o.drop ? o.display_name || o.drop : t('stack.height', { h: Math.round(o.position.y) });
+
+function popupRows(cat, o, done, found) {
   const p = o.position;
   const [yes, no] = DONE_WORDS[cat.key] || [t('done.yes'), t('done.no')];
   const status = cat.track === false
@@ -305,11 +435,99 @@ function popupHtml(cat, o, done, found) {
   // a Korok's hint, from the user's own korok_hints.json (shown only while it's still to find)
   if (o.hint && !done) extra += `<div class="row pop-hint"><b>${esc(t(o.route ? 'pop.tip' : 'pop.hint'))}</b> ${esc(o.hint)}</div>`;
   const start = puzzleStart(o);
-  return `<div class="pop${o.photo ? ' wide' : ''}"><h3>${esc(objName(cat, o))}</h3>
-    <div class="row">${esc(cat.label)}</div>${extra}
+  return `<div class="row">${esc(cat.label)}</div>${extra}
     ${status}
     <div class="row">x ${Math.round(p.x)} · y ${Math.round(p.y)} · z ${Math.round(p.z)}</div>
-    ${tpButtons(start ? [[p, 'tp.here'], [start, 'tp.start']] : [[p, 'tp.here']])}</div>`;
+    ${tpButtons(start ? [[p, 'tp.here'], [start, 'tp.start']] : [[p, 'tp.here']])}`;
+}
+
+// ---------- stacked markers ----------
+// Markers that sit on top of each other (a chest on a Korok's rock, a side quest next to a shrine) can't all be
+// clicked. So a click looks for every marker drawn near the clicked one: one alone opens its own popup, several open
+// one list, a row per marker that expands to that marker's details. Each marker carries what the list needs in _st:
+// { icon: html, name, st: 'yes' | 'found' | 'no' | '' (status dot), body: () => html (details), pop?: () => html,
+//   kind?: what it is (Treasure chest), note?: what sets it apart from others of its kind (Bomb Arrow x5) }.
+const stackLayers = () => [markerLayer, questLayer, outfitLayer];
+function stackable(m, st) {
+  m._st = st;
+  return m.on('click', stackClick);
+}
+function popAnchor(m) {
+  if (m instanceof L.CircleMarker) return L.point(0, -m.getRadius());
+  const o = m.options.icon.options;
+  return L.point(o.popupAnchor && (o.popupAnchor[0] || o.popupAnchor[1]) ? o.popupAnchor : [0, -(o.iconSize ? o.iconSize[1] / 2 : 11)]);
+}
+const openAt = (m, content, opts) =>
+  L.popup({ offset: L.point(0, 7).add(popAnchor(m)), ...opts }).setLatLng(m.getLatLng()).setContent(content).openOn(map);
+function stackClick(e) {
+  const m = e.target;
+  const c = map.latLngToContainerPoint(m.getLatLng());
+  const r = 16 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1);
+  const hits = [];
+  for (const g of stackLayers()) g.eachLayer(o => {
+    if (!o._st) return;
+    const d = map.latLngToContainerPoint(o.getLatLng()).distanceTo(c);
+    if (d <= r) hits.push([o === m ? -1 : d, o]);
+  });
+  if (hits.length < 2) return openAt(m, m._st.pop ? m._st.pop() : `<div class="pop"><h3>${esc(m._st.name)}</h3>${m._st.body()}</div>`);
+  hits.sort((a, b) => a[0] - b[0]);
+  openAt(m, stackList(hits.map(h => h[1])), { maxHeight: 360, minWidth: 220, className: 'stack-popup' });
+}
+// Hover a row (or open it) and its marker lights up on the map, so it's clear which icon the row is.
+let stackLit = null;
+function lightMarker(m) {
+  if (stackLit === m) return;
+  if (stackLit) {
+    if (stackLit instanceof IconMarker) { stackLit._lit = false; stackLit.redraw(); }
+    else if (stackLit instanceof L.CircleMarker) stackLit.setStyle({ color: '#c9c2ae', weight: 1.5 });
+    else { stackLit.setZIndexOffset(stackLit._stZ || 0); stackLit._icon && stackLit._icon.classList.remove('stack-hl'); }
+  }
+  stackLit = m;
+  if (!m) return;
+  if (m instanceof IconMarker) { m._lit = true; m.bringToFront(); m.redraw(); }
+  else if (m instanceof L.CircleMarker) { m.setStyle({ color: '#fff', weight: 3 }); m.bringToFront(); }
+  else { m._stZ = m.options.zIndexOffset; m.setZIndexOffset(20000); m._icon && m._icon.classList.add('stack-hl'); }
+}
+map.on('popupclose', () => lightMarker(null));
+// Rows that would read the same (two chests, two Koroks of one puzzle type) get a word after the name: the kind
+// when the look-alikes are different kinds of thing, else the note (a chest's contents, a Korok's height), else a
+// number. Rows with a name of their own get nothing.
+function stackQualifiers(ms) {
+  const out = ms.map(() => '');
+  const groups = {};
+  ms.forEach((m, i) => (groups[m._st.name] = groups[m._st.name] || []).push(i));
+  for (const g of Object.values(groups)) {
+    if (g.length < 2) continue;
+    const kinds = new Set(g.map(i => ms[i]._st.kind || ''));
+    for (const i of g) out[i] = (kinds.size > 1 ? ms[i]._st.kind : ms[i]._st.note) || '';
+    const seen = {};
+    for (const i of g) seen[out[i]] = (seen[out[i]] || 0) + 1;
+    const n = {};
+    for (const i of g) if (seen[out[i]] > 1) { n[out[i]] = (n[out[i]] || 0) + 1; out[i] = `${out[i]} #${n[out[i]]}`.trim(); }
+  }
+  return out;
+}
+function stackList(ms) {
+  const el = document.createElement('div');
+  const qual = stackQualifiers(ms);
+  el.className = 'pop stack';
+  el.innerHTML = `<h3>${esc(t('stack.title', { n: ms.length }))}</h3>` + ms.map((m, i) => `<details data-i="${i}">
+    <summary><span class="si">${m._st.icon}</span><span class="nm">${esc(m._st.name)}${qual[i] ? ` <span class="nq">· ${esc(qual[i])}</span>` : ''}</span>${m._st.st ? `<i class="sd ${m._st.st}"></i>` : ''}</summary>
+    <div class="sb"></div></details>`).join('');
+  const rows = [...el.querySelectorAll('details')];
+  const openRow = () => rows.find(d => d.open);
+  rows.forEach(d => {
+    const m = ms[d.dataset.i];
+    d.addEventListener('toggle', () => {
+      if (!d.open) { if (!openRow()) lightMarker(null); return; }
+      d.querySelector('.sb').innerHTML = m._st.body();
+      rows.forEach(o => o !== d && (o.open = false));   // one open at a time
+      lightMarker(m);
+    });
+    d.querySelector('summary').addEventListener('mouseenter', () => lightMarker(m));
+  });
+  el.addEventListener('mouseleave', () => { const o = openRow(); lightMarker(o ? ms[o.dataset.i] : null); });
+  return el;
 }
 
 // Where a Korok puzzle begins, when that's somewhere else than the Korok: a race's start, or the flower of a trail
@@ -356,6 +574,7 @@ function render() {
   const done = state.progress ? state.progress.done : {};
   const foundAll = (state.progress && state.progress.found) || {};
   const unkOff = state.off.has(UNK);
+  const ms = [];
   for (const cat of CATS) {
     const catOff = state.off.has(cat.key);
     if (catOff && (!state.mystery || unkOff)) continue;
@@ -372,10 +591,14 @@ function render() {
       if (layerOf(o.position.y) !== state.layer) return;
       // a ? never matches a search: typing "Korok" would show which ones are Koroks
       if (q && (hidden || !`${objName(cat, o)} ${o.display_name || ''}`.toLowerCase().includes(q))) return;
-      const m = hidden ? unkMarker(toLatLng(o.position))
-        : L.marker(toLatLng(o.position), { icon: icon(cat, isDone, isFound), riseOnHover: true, keyboard: false });
-      m.bindPopup(() => (hidden ? unkPopup(o) : popupHtml(cat, o, isDone, isFound)));
-      markerLayer.addLayer(m);
+      const m = hidden ? unkMarker(toLatLng(o.position)) : iconMarker(cat, toLatLng(o.position), isDone, isFound);
+      stackable(m, hidden
+        ? { icon: '<b class="unk">?</b>', name: t('mystery.label'), st: '', body: () => unkRows(o) }
+        : { icon: `<img src="${iconSrc(cat.icon)}" alt="">`, name: objName(cat, o), st: cat.track === false ? '' : isDone ? 'yes' : isFound ? 'found' : 'no',
+            body: () => popupRows(cat, o, isDone, isFound), kind: SINGULAR[cat.key] || cat.label, note: stackNote(o),
+            // a memory's photo needs the wider popup
+            pop: o.photo ? () => `<div class="pop wide"><h3>${esc(objName(cat, o))}</h3>${popupRows(cat, o, isDone, isFound)}</div>` : undefined });
+      ms.push(m);
       // a dragon's flight routes (segments x1, z1, x2, z2)
       if (o.route && !hidden) pathLayer.addLayer(L.polyline(o.route.map(s => [toLatLng({ x: s[0], z: s[1] }), toLatLng({ x: s[2], z: s[3] })]),
         { color: DRAGON_COLOR[o.key] || '#d9a6ff', weight: 2, opacity: 0.75, interactive: false }));
@@ -389,32 +612,36 @@ function render() {
       }
     });
   }
+  // drawn north to south, so a marker further down the map is on top, as HTML markers were
+  ms.sort((a, b) => b.getLatLng().lat - a.getLatLng().lat).forEach(m => markerLayer.addLayer(m));
+  renderLabels();
+  renderGeo();
   renderPlayer();
 }
 
-// ---------- place names ----------
-// The game's own map labels (build_mapdata.place_labels): each has the zoom it shows from (ShowLevel 1 = the
-// regions over the whole map ... 8 = small places close up) and a kind for its style. The big region names make
-// way for the smaller ones as you zoom in, like the in-game map. Only the labels in view are added to the page.
-const labelLayer = L.layerGroup().addTo(map);
-const LABEL_ZOOM = { 1: [-10, 0], 2: [-0.75, 1.5], 4: [0.5, 10], 8: [1.5, 10] };   // [from, below] map zoom
-const LABEL_KIND = { 0: 'water', 3: 'lava', 4: 'forest', 5: 'land', 6: 'region', 7: 'mountain', spot: 'spot' };
-function renderLabels() {
-  labelLayer.clearLayers();
-  if (!state.labels || !state.data || !state.data.labels) return;
+// ---------- geography names ----------
+// The game map's own names for regions, lakes, mountains and forests (build_mapdata.place_labels, Location.smubin):
+// each has the zoom it shows from (ShowLevel 1 = the regions over the whole map ... 8 = close up) and a kind for its
+// style. They go with the place names above (same legend toggle). Only the ones in view are added to the page.
+const geoLayer = L.layerGroup().addTo(map);
+const GEO_ZOOM = { 1: [-10, 0], 2: [-0.75, 1.5], 4: [0.5, 10], 8: [1.5, 10] };   // [from, below] map zoom
+const GEO_KIND = { 0: 'water', 3: 'lava', 4: 'forest', 5: 'land', 6: 'region', 7: 'mountain' };
+function renderGeo() {
+  geoLayer.clearLayers();
+  if (!state.data || !state.data.labels || state.off.has(NAMES)) return;
   const z = map.getZoom(), view = map.getBounds().pad(0.15);
   for (const l of state.data.labels) {
-    const [from, below] = LABEL_ZOOM[l.level] || LABEL_ZOOM[4];
+    const [from, below] = GEO_ZOOM[l.level] || LABEL_ZOOM[4];
     if (z < from || z >= below) continue;
     const ll = toLatLng(l.position);
     if (!view.contains(ll)) continue;
-    labelLayer.addLayer(L.marker(ll, {
-      icon: L.divIcon({ className: `maplabel lv${l.level} k-${LABEL_KIND[l.kind] || 'land'}`, html: `<span>${esc(l.name)}</span>`, iconSize: null }),
-      interactive: false, keyboard: false, zIndexOffset: -1000,
+    geoLayer.addLayer(L.marker(ll, {
+      icon: L.divIcon({ className: `maplabel lv${l.level} k-${GEO_KIND[l.kind] || 'land'}`, html: `<span>${esc(l.name)}</span>`, iconSize: null }),
+      pane: 'labels', interactive: false, keyboard: false,
     }));
   }
 }
-map.on('zoomend moveend', renderLabels);
+map.on('zoomend moveend', renderGeo);
 
 // Link's position: live from a running Savage Wind when its control port answers (/api/live, see pollLive), else
 // where the game last saved (PlayerStatus.SavePos).
@@ -481,6 +708,7 @@ function setLive(p, reason) {
   state.liveReason = p ? 'live' : reason || 'missing';
   document.body.classList.toggle('game-live', !!p);   // (shows the Teleport buttons)
   if (!!was !== !!p || (was && p && (was.x !== p.x || was.y !== p.y || was.z !== p.z || was.heading !== p.heading))) renderPlayer();
+  if (p && !was && isMini()) miniFollow();   // the game came up while the mini map is open
   renderLiveStatus();
 }
 async function pollLive() {
@@ -503,11 +731,8 @@ function renderLegend() {
   const done = state.progress ? state.progress.done : {};
   const el = $('#legend');
   el.innerHTML = `<label class="check mystery" title="${esc(t('mystery.hint'))}"><input type="checkbox" id="mystery" ${state.mystery ? 'checked' : ''}>
-    <span>${esc(t('mystery.toggle'))}</span></label>
-    <label class="check mystery" title="${esc(t('labels.hint'))}"><input type="checkbox" id="labels" ${state.labels ? 'checked' : ''}>
-    <span>${esc(t('labels.toggle'))}</span></label>`;
+    <span>${esc(t('mystery.toggle'))}</span></label>`;
   el.querySelector('#mystery').onchange = e => { state.mystery = e.target.checked; store.set('mystery', state.mystery); renderLegend(); render(); };
-  el.querySelector('#labels').onchange = e => { state.labels = e.target.checked; store.set('labels', state.labels); renderLabels(); };
   if (state.mystery) {
     const found = (state.progress && state.progress.found) || {};
     let left = 0;
@@ -525,7 +750,11 @@ function renderLegend() {
   }
   let group = null;
   for (const cat of CATS) {
-    if (cat.group !== group) { group = cat.group; el.insertAdjacentHTML('beforeend', `<h2>${esc(group)}</h2>`); }
+    if (cat.group !== group) {
+      group = cat.group;
+      el.insertAdjacentHTML('beforeend', `<h2>${esc(group)}</h2>`);
+      if (cat.key === 'tower') el.appendChild(namesButton());   // first row of "Places"
+    }
     const total = (state.data[cat.data] || []).length;
     if (cat.optional && !total) continue;   // from a local file the user doesn't have
     const n = (done[cat.key] || []).filter(Boolean).length;
@@ -539,6 +768,16 @@ function renderLegend() {
     b.onclick = () => { state.off.has(cat.key) ? state.off.delete(cat.key) : state.off.add(cat.key); store.set('off', [...state.off]); renderLegend(); render(); };
     el.appendChild(b);
   }
+}
+
+function namesButton() {
+  const off = state.off.has(NAMES);
+  const b = document.createElement('button');
+  b.className = 'cat' + (off ? ' off' : '');
+  b.title = off ? t('legend.show') : t('legend.hide');
+  b.innerHTML = `<span class="names-ico">Aa</span><span>${esc(t('legend.names'))}</span>`;
+  b.onclick = () => { off ? state.off.delete(NAMES) : state.off.add(NAMES); store.set('off', [...state.off]); renderLegend(); renderLabels(); renderGeo(); };
+  return b;
 }
 
 function renderSummary() {
@@ -669,15 +908,15 @@ function renderQuestTargets(focusId) {
     const focus = x.id === focusId;
     for (const p of secretPoints(x)) {   // (empty unless the hidden-goals toggle is on)
       const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'gmk' + (focus ? ' focus' : ''), html: '?', iconSize: [22, 22] }), zIndexOffset: 1050 });
-      m.bindPopup(`<div class="pop"><h3>${esc(x.name)}</h3><div class="row">${esc(t('quest.goal'))}</div>${tpButtons([[tpPt(p), 'tp.here']])}</div>`);
+      stackable(m, { icon: '<b class="g">?</b>', name: x.name, st: '', body: () => `<div class="row">${esc(t('quest.goal'))}</div>${tpButtons([[tpPt(p), 'tp.here']])}` });
       questLayer.addLayer(m);
     }
     if (st === 'active' && (state.qtargets || focus)) {
       for (const p of targetPoints(x)) {
         if (layerOf(p[1]) !== state.layer) continue;
         const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'qmk' + (focus ? ' focus' : ''), iconSize: [26, 26] }), zIndexOffset: 1000 });
-        m.bindPopup(`<div class="pop"><h3>${esc(x.name)}</h3><div class="row">${esc(t('quest.inProgress'))}</div>
-          <div class="row">${esc([x.giver, x.region].filter(Boolean).join(' · '))}</div>${tpButtons([[tpPt(p), 'tp.here']])}</div>`);
+        stackable(m, { icon: '<b class="q"></b>', name: x.name, st: '', body: () => `<div class="row">${esc(t('quest.inProgress'))}</div>
+          <div class="row">${esc([x.giver, x.region].filter(Boolean).join(' · '))}</div>${tpButtons([[tpPt(p), 'tp.here']])}` });
         questLayer.addLayer(m);
       }
     } else if ((st === 'available' && state.qstarts) || (['available', 'queued', 'locked'].includes(st) && focus)) {
@@ -685,9 +924,9 @@ function renderQuestTargets(focusId) {
       for (const p of startPoints(x).slice(0, approx ? 1 : 4)) {
         if (layerOf(p[1]) !== state.layer) continue;
         const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'smk' + (approx ? ' approx' : '') + (focus ? ' focus' : ''), html: '!', iconSize: [22, 22] }), zIndexOffset: 900 });
-        m.bindPopup(`<div class="pop"><h3>${esc(x.name)}</h3>
+        stackable(m, { icon: '<b class="s">!</b>', name: x.name, st: '', body: () => `
           <div class="row">${QSTATUS[st]}${x.giver ? ` · ${esc(x.giver)}` : ''}${x.region ? ` · ${esc(x.region)}` : ''}</div>
-          <div class="row">${esc(approx ? t('quest.approx') : t('quest.giverSpot'))}</div>${tpButtons([[tpPt(p), 'tp.here']])}</div>`);
+          <div class="row">${esc(approx ? t('quest.approx') : t('quest.giverSpot'))}</div>${tpButtons([[tpPt(p), 'tp.here']])}` });
         questLayer.addLayer(m);
       }
     }
@@ -830,7 +1069,8 @@ function showOutfitSource(id, i) {
     : s.type === 'chest' ? t('outfit.chest', { place: s.place }) : s.type === 'shrine' ? t('outfit.shrine', { place: s.place }) : (s.place || s.text || '');
   for (const pt of s.points) {
     const m = L.marker(ptLatLng(pt), { icon: L.divIcon({ className: 'omk', html: '★', iconSize: [22, 22] }), zIndexOffset: 1100 });
-    m.bindPopup(`<div class="pop opop">${outfitImg(p, 'pimg')}<div><h3>${esc(p.name)}</h3><div class="row">${esc(where)}</div></div></div>`);
+    stackable(m, { icon: '<b class="o">★</b>', name: p.name, st: '', body: () => `<div class="row">${esc(where)}</div>`,
+      pop: () => `<div class="pop opop">${outfitImg(p, 'pimg')}<div><h3>${esc(p.name)}</h3><div class="row">${esc(where)}</div></div></div>` });
     outfitLayer.addLayer(m);
   }
   if (s.points.length === 1) map.flyTo(ptLatLng(s.points[0]), Math.max(map.getZoom(), 1.5), { duration: 0.6 });
@@ -985,7 +1225,7 @@ $('#qstarts').onchange = e => { state.qstarts = e.target.checked; store.set('qst
 $('#qsecrets').checked = state.qsecrets;
 $('#qsecrets').onchange = e => { state.qsecrets = e.target.checked; store.set('qsecrets', state.qsecrets); renderQuests(); renderQuestTargets(); };
 $('#all-on').onclick = () => { state.off.clear(); store.set('off', []); renderLegend(); render(); };
-$('#all-off').onclick = () => { CATS.forEach(c => state.off.add(c.key)); state.off.add(UNK); store.set('off', [...state.off]); renderLegend(); render(); };
+$('#all-off').onclick = () => { LEGEND.forEach(c => state.off.add(c.key)); state.off.add(UNK); store.set('off', [...state.off]); renderLegend(); render(); };
 $('#panel-toggle').onclick = () => document.body.classList.toggle('panel-open');
 // On small screens the open panel covers the ☰ button: close with ×, by tapping the map beside it, or Esc.
 const closePanel = () => document.body.classList.remove('panel-open');
@@ -1185,11 +1425,11 @@ async function openSetup(firstRun) {
   $('#setup-error').hidden = true;
   $('#job').hidden = true;
   $('#cands').innerHTML = `<div class="muted">${esc(t('setup.looking'))}</div>`;
-  const dataNote = dir => { $('#data-note').innerHTML = t('setup.dataNote', { dir: `<code id="data-dir">${esc(dir)}</code>` }); };
+  const dataNote = (dir, portable) => { $('#data-note').innerHTML = t('setup.dataNote', { dir: `<code id="data-dir">${esc(dir)}</code>` + (portable ? ' ' + esc(t('setup.portable')) : '') }); };
   dataNote('');
   try {
     const st = await getJSON('/api/setup?scan=1');
-    dataNote(st.data_dir);
+    dataNote(st.data_dir, st.portable);
     $('#setup-foot').textContent = t('setup.version', { v: st.version }) + (st.install ? t('setup.folder', { path: st.install.path }) : '');
     setup.candidates = st.candidates || [];
     setup.current = st.ready && st.install ? st.install.path : null;
@@ -1291,6 +1531,47 @@ $('#quit').onclick = async () => {
   document.body.insertAdjacentHTML('beforeend', `<div class="bye"><div><h2>${esc(t('bye.title'))}</h2><p>${esc(t('bye.text'))}</p></div></div>`);
 };
 
+// ---------- Mini map (#5, app window only): the window shrinks to a corner of the screen and stays on top of the
+// game (server.Ui.set_view: size, place, on top), showing only the map following Link and the zoom buttons. Back to
+// the full window with the button at the top right, or Esc. The browser (and the packaged Linux build, which always
+// uses it) has no window to shrink: no button there.
+const MINI_REFOLLOW_MS = 5000;   // dragged away in the mini map while live: back on Link after this long
+let miniBusy = false, miniTimer = null;
+$('#mini-btn').hidden = !IN_APP || REMOTE;
+function isMini() { return document.body.classList.contains('mini'); }
+function showMini(on) {
+  document.body.classList.toggle('mini', on);
+  if (on) { closePanel(); showShare(false); }
+}
+async function setMini(on) {
+  if (miniBusy || isMini() === on) return;
+  miniBusy = true;
+  clearTimeout(miniTimer);
+  map.closePopup();
+  showMini(on);
+  try { await post('/api/window', { mode: on ? 'mini' : 'normal' }); }
+  catch (e) { showMini(!on); toast(tMsg(e.message)); }
+  finally { miniBusy = false; }
+  // the window has its new size now: let the map fill it, then go to Link
+  setTimeout(() => { map.invalidateSize(); if (isMini()) miniFollow(); }, 200);
+}
+// Centre on Link (live, or where the game last saved) and, while the game is live, keep following him.
+function miniFollow() {
+  const p = playerPos();
+  if (!isMini() || !p) return;
+  if (layerOf(p.y) !== state.layer) setLayer(layerOf(p.y));
+  map.setView(toLatLng(p), Math.max(map.getZoom(), 1), { animate: false });
+  if (state.live) setFollow(true);
+}
+map.on('dragend', () => {
+  clearTimeout(miniTimer);
+  if (isMini() && state.live) miniTimer = setTimeout(() => { if (isMini() && state.live && !state.follow) miniFollow(); }, MINI_REFOLLOW_MS);
+});
+$('#mini-btn').onclick = () => setMini(true);
+$('#mini-back').onclick = () => setMini(false);
+$('#mini-back').ondblclick = () => setMini(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && isMini()) setMini(false); });
+
 (async function init() {
   try {
     const st = await getJSON('/api/setup');
@@ -1305,6 +1586,8 @@ $('#quit').onclick = async () => {
     renderLegend(); renderSummary(); renderLabels();
     await loadSlots();
     await loadProgress();
+    // reloaded while mini (e.g. a language change): stay mini
+    if (IN_APP && !REMOTE && (await getJSON('/api/window')).view === 'mini') { showMini(true); miniFollow(); }
   } catch (e) {
     setStatus(t('status.error', { error: tMsg(e.message) }), 'err');
   }

@@ -32,16 +32,25 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 
 ![Spoiler-free mode: everything not found yet is a ?](docs/screenshots/spoiler_free.webp)
 
+**Korok hints:** each Korok's popup says what its puzzle is (lift a rock, complete the rock circle, race to the
+goal, dive into the lily pads, follow the flower trail, and so on) for 889 of the 900 seeds, worked out from the
+game's placement data. Races and flower trails draw their path on the map. **Place names** show as you zoom in
+(towns and Divine Beasts first, then stables, towers and shrines, then smaller places), hide where they would overlap, and can be turned off in the
+legend, together with the game map's names for regions, lakes and mountains. Where markers sit on top of each other (a chest on a Korok's rock, a quest next to a shrine), a click opens
+one list of all of them.
+
+**Mini map:** in the app window, the mini map button (bottom right of the map, next to the phone button) turns the
+window into a small map that stays on top of the game (bottom right of the screen, 360×360; move and resize it, and
+it keeps its place). With the live position on it follows Link. ⤢ or Esc goes back to the
+full window.
+
 More from your game files:
 
-- **Korok puzzles.** Each Korok's popup names its puzzle (shoot the target, follow the flowers, complete the rock
-  circle, ...). A dashed line shows where a puzzle starts: a race from its start, the flower trail, or the loop a
-  sparkle flies.
+- **Korok paths:** besides races and flower trails, the loop a moving light flies is drawn too.
 - **Captured Memories.** The 13 spots on the map, with their album photo, and whether you've recalled them.
 - **Zora Stone Monuments.** The 10 monuments of the Zora's Domain side quest, numbered, and whether you've read
   each one.
-- **Place names** (legend checkbox), the in-game map's own labels: the regions zoomed out, smaller places as you
-  zoom in.
+- **Ancient Tech Labs** in their own category, and **Malanya**, the Horse God who brings back a horse that died.
 - **Hidden quest goals** (Quests tab checkbox, off by default: they're spoilers). Some quests only pin the person
   to report to, like the riddle of *Misko, the Great Bandit*. This shows where the goal actually is, as a violet **?**.
 - **Teleport.** While Savage Wind runs with its control port (the live position), popups get a **Teleport here**
@@ -88,6 +97,13 @@ its map, collectibles and quests from those files.
 Close the window to stop the app; opening the exe again while it runs brings the window to the front. Settings and the
 data built from your game files are kept in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`);
 delete that folder to reset.
+
+**Portable mode:** to keep everything next to the exe instead (on a USB stick, say), create an empty file named
+`portable.txt` next to `BotWProgressMap.exe` (Linux: next to the binary). Settings, the built map data, the log and
+the window's browser data then live in that folder, and **⚙** shows the folder with *(portable)*. To keep what you
+already have, copy the contents of `%LOCALAPPDATA%\BotWProgressMap` into that folder first. If the folder can't be
+written to (e.g. inside `Program Files`), the app ignores `portable.txt` and uses the normal folder (`app.log` says
+why).
 
 **On your phone:** click the phone button at the bottom right of the map, *Turn on*, and scan the QR code. Only
 phones and tablets on the **same Wi-Fi or network** as your PC can open it. They get the same map, read-only.
@@ -146,7 +162,7 @@ Building a single-file app: `build_exe.bat` (Windows) or `sh build_linux.sh` (Li
 | Sheikah Towers | `LocationMarker` `Icon: Tower` (`TowerNN`) | `MapTower_NN` |
 | Divine Beasts | `LocationMarker` `Icon: Remains*` | `Clear_Remains<Name>` |
 | Locations | `LocationMarker` / `LocationPointer` with a `Location_*` save flag | that flag |
-| Korok seeds | `Static.smubin` `KorokLocation` | its `Flag` (`MainField_Npc_HiddenKorok*_<id>`) |
+| Korok seeds | `Static.smubin` `KorokLocation`; the puzzle type from the actors linked to the hidden Korok (see `docs/PROGRESS.md`) | its `Flag` (`MainField_Npc_HiddenKorok*_<id>`) |
 | Great Fairies | placed `Npc_DressFairy_0N` | `RevivalGreatFairy<N+1>` |
 | Hinox, Talus, Molduga | placed `Enemy_Giant*`, `Enemy_Golem*`, `Enemy_Sandworm*` | `MainField_IsDefeat_<actor>_<id>` |
 | Chests | placed `TBox_*`, contents from `DropActor` | `MainField_<actor>_<id>` |
