@@ -96,3 +96,16 @@ semantic-release:
 Don't tag by hand, and don't edit `CHANGELOG.md` or the version in `pyproject.toml`, `uv.lock` or `paths.py`: the
 release commit keeps them at the latest release, which is also what running from source shows. After a release,
 `git pull --rebase` before pushing again: `main` has the release commit.
+
+semantic-release and its plugins are pinned in `package.json` and `bun.lock` (commit both) and run with
+[bun](https://bun.sh), the version in `package.json`'s `packageManager`; settings in `.releaserc.json`. To try a
+release locally (needs a `GITHUB_TOKEN` for the GitHub checks):
+
+```
+bun install --frozen-lockfile
+bun --bun run release --dry-run --no-ci
+```
+
+`bun --bun` runs semantic-release on bun itself, which reports itself to it as Node.js 26.3. semantic-release 26 and
+its newest plugins ask for Node.js 26.13 or newer, so they stay at semantic-release 25 and the plugin versions that
+go with it until bun reports a newer Node.js.

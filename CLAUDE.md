@@ -30,6 +30,12 @@ app for the docs, never data the app reads.
   `pyproject.toml`, run by `.github/workflows/check.yml`). Fix what they report rather than silencing it; a `noqa`
   or `ty: ignore` says why.
 
+## Release tooling
+
+- semantic-release runs with [bun](https://bun.sh), not Node.js or npm: `package.json` + `bun.lock` (commit both),
+  `bun add -d` to change them, `bun --bun run release` to run it (`docs/development.md`). `node_modules/` is never
+  committed.
+
 ## Testing
 
 - New or changed Python logic gets a pytest test in `tests/`, written first: watch it fail, then make it pass. Keep

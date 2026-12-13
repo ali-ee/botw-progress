@@ -20,3 +20,8 @@ webview/
 # Test coverage output (the Ruff, ty and pytest caches ignore themselves)
 .coverage
 htmlcov/
+<<<<<<< Updated upstream
+=======
+# semantic-release and its plugins (bun install, from package.json and bun.lock)
+node_modules/
+>>>>>>> Stashed changes
