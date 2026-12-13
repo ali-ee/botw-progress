@@ -130,7 +130,7 @@ def place_kind(m):
 
 # What each Korok puzzle is, from the actors whose links lead to the hidden Korok (Npc_HiddenKorokGround/Fly). The
 # Korok has no links of its own: a LinkTagOr 'Create's it, fed by the puzzle's actors through LinkTagAnd/Or/NAnd,
-# SwitchTimeLag and ActorObserverTag ("this actor is here") tags. The table is in docs/PROGRESS.md (step 5).
+# SwitchTimeLag and ActorObserverTag ("this actor is here") tags. The table is in docs/how-it-works.md.
 LOGIC = ('LinkTag', 'SwitchTimeLag', 'ActorObserver')
 SOURCE_TYPES = (   # (actor linked to the Korok, or watched by an ActorObserverTag on its way, type): first match wins
     ('FldObj_KorokGoal_A', 'Race to the goal'),

@@ -18,3 +18,9 @@ files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `buil
   tiles) so existing installs rebuild.
 - Test against real game files in a scratch folder; never commit what is built from them (`assets/`, extracted
   files, test output).
+
+## Docs
+
+- `README.md` stays short (what it is, features in a line each, get started, links, thanks); the detail goes in
+  `docs/` (`features.md`, `live.md`, `how-it-works.md`, `development.md`, `forks.md`).
+- `CHANGELOG.md` is written by semantic-release from the commit messages: never edit it by hand.
