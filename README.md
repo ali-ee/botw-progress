@@ -22,7 +22,8 @@ it shows is read from your own game files, in your game's language. It's the sis
   icon.
 - **Live position:** start the game from the app and the map follows Link while you play. Set a **target** and an
   arrow shows the way; **teleport** to any spot on the map.
-- **Mini map** on top of the game, and a read-only view on your **phone**.
+- **Mini map** on top of the game, and a view on your **phone** or another computer (read-only, or adding markers
+  if you allow it).
 
 More in [Features](docs/features.md) and [Live position, target and teleport](docs/live.md).
 

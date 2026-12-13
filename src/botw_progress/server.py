@@ -1405,6 +1405,18 @@ class Updates:
         return cls.status(state)
 
 
+def markers_editable(remote, cfg):
+    """May this page add, edit and delete the player's own markers? Always on this device; on other devices (the
+    network view) only when Settings -> Open on your phone -> 'Other devices can add and edit my markers' is on."""
+    return not remote or cfg.get('lan_markers') is True
+
+
+def post_allowed(path, remote, cfg):
+    """May a request change something? Everything from this device; from other devices only the markers, and only
+    with that switch on: settings, setup, Play, teleport and the rest stay on this device."""
+    return not remote or (path == '/api/markers' and markers_editable(remote, cfg))
+
+
 def make_handler(state, server_ref, remote=False):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -1466,9 +1478,17 @@ def make_handler(state, server_ref, remote=False):
                 elif remote and p == '/api/prefs':  # a phone keeps its own view settings
                     self.send_json({})
                 elif p == '/api/ping':
-                    self.send_json({'app': APP_ID, 'version': VERSION, 'mode': Ui.mode, 'remote': remote})
+                    self.send_json(
+                        {
+                            'app': APP_ID,
+                            'version': VERSION,
+                            'mode': Ui.mode,
+                            'remote': remote,
+                            'markers': markers_editable(remote, state.cfg),
+                        }
+                    )
                 elif p == '/api/lan':
-                    self.send_json(Lan.status())
+                    self.send_json({**Lan.status(), 'markers': state.cfg.get('lan_markers') is True})
                 elif p == '/api/update':
                     self.send_json(Updates.status(state))
                 elif p == '/api/prefs':
@@ -1538,7 +1558,7 @@ def make_handler(state, server_ref, remote=False):
             return True
 
         def do_POST(self):
-            if remote:  # other devices on the network can't change anything
+            if not post_allowed(urlparse(self.path).path, remote, state.cfg):  # other devices: markers at most
                 self.send_json({'error': 'not available on other devices'}, 403)
                 return
             if self.headers.get(CSRF_HEADER) != '1':
@@ -1580,7 +1600,16 @@ def make_handler(state, server_ref, remote=False):
                         kept = usermarkers.save(MARKERS, body.get('markers') if isinstance(body, dict) else None)
                     self.send_json({'ok': True, 'markers': kept})
                 elif p == '/api/lan':
-                    self.send_json(Lan.set_enabled(state, bool(body.get('enabled'))))
+                    self.send_json(
+                        {
+                            **Lan.set_enabled(state, bool(body.get('enabled'))),
+                            'markers': state.cfg.get('lan_markers') is True,
+                        }
+                    )
+                elif p == '/api/lan/markers':  # other devices may add and edit markers (this device only)
+                    state.cfg['lan_markers'] = body.get('enabled') is True
+                    save_config(state.cfg)
+                    self.send_json({**Lan.status(), 'markers': state.cfg['lan_markers']})
                 elif p == '/api/update':
                     self.send_json(Updates.set_enabled(state, bool(body.get('enabled'))))
                 elif p == '/api/lang':

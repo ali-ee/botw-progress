@@ -51,7 +51,8 @@ choose *Add a marker*. Give it a title, a note if you like, a color and an icon 
 treasure, weapon or question mark). Hover a marker to see its title; click it for the note, *Edit* and *Delete*. They
 have their own switch at the bottom of the legend: *Show all*, *Hide all* and spoiler-free mode leave them as they are,
 and a search finds them by title or note. They're kept in `markers.json` in the app's data folder, so they stay between
-sessions and are the same in the app window and the browser; your phone shows them but can't change them.
+sessions and are the same in the app window and the browser; your phone shows them, and can change them only if you
+allow it (see [On your phone](#on-your-phone)).
 
 ![Adding a marker of your own: title, note, color and icon, next to markers already on the map](screenshots/markers.webp)
 
@@ -92,6 +93,10 @@ place). With the live position on it follows Link. ⤢ or Esc goes back to the f
 
 Click the phone button at the bottom right of the map, *Turn on*, and scan the QR code. Only phones and tablets on
 the **same Wi-Fi or network** as your PC can open it. They get the same map, read-only.
+
+To add and edit your own markers from another device too (a laptop next to a Steam Deck, say), turn on **⚙** → *Open
+on your phone* → *Other devices can add and edit my markers* on the PC that runs the app. Anyone who can open the map
+on your network can then change your markers; settings, Play, teleport and everything else stay on that PC.
 
 ## Settings
 

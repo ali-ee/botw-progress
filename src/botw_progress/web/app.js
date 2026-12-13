@@ -101,6 +101,9 @@ const POLL_MS = 4000;
 // synchronously, before the page sets itself up; localStorage is only a fallback.
 // Opened from another device on the network (Settings -> Open on your phone): a read-only view.
 const REMOTE = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+// Adding and editing your own markers: always on the PC; in the network view only when the PC allows it (Settings ->
+// Open on your phone, from /api/ping in loadMine).
+let MINE_EDIT = !REMOTE;
 const PREFS = REMOTE ? {} : (() => {
   try {
     const x = new XMLHttpRequest();
@@ -832,7 +835,7 @@ const mineAt = mk => ({ x: mk.x, y: mk.y, z: mk.z });
 function mineRows(mk) {
   return `${mk.note ? `<div class="row mine-note">${esc(mk.note)}</div>` : ''}
     <div class="row">x ${Math.round(mk.x)}${mk.y != null ? ` · y ${Math.round(mk.y)}` : ''} · z ${Math.round(mk.z)}</div>
-    ${REMOTE ? '' : `<div class="acts mine-acts" data-id="${esc(mk.id)}"><button type="button" class="mine-edit">${esc(t('mine.edit'))}</button>
+    ${!MINE_EDIT ? '' : `<div class="acts mine-acts" data-id="${esc(mk.id)}"><button type="button" class="mine-edit">${esc(t('mine.edit'))}</button>
       <button type="button" class="mine-del">${esc(t('mine.delete'))}</button></div>`}`;
 }
 function renderMine() {
@@ -907,6 +910,7 @@ document.addEventListener('click', e => {
   else if (confirm(t('mine.deleteConfirm', { name: mineName(mk) }))) { map.closePopup(); saveMine(state.mine.filter(o => o !== mk)); }
 });
 async function loadMine() {
+  if (REMOTE) { try { MINE_EDIT = !!(await getJSON('/api/ping')).markers; } catch { MINE_EDIT = false; } }
   try { state.mine = (await getJSON('/api/markers')).markers || []; } catch { state.mine = []; }
   renderMine();
 }
@@ -930,7 +934,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && placingMin
 map.on('contextmenu', e => {
   const g = fromLatLng(e.latlng);
   const target = () => setTarget({ x: g.x, y: null, z: g.z, name: t('target.spot') });
-  if (REMOTE) { target(); return; }
+  if (!MINE_EDIT) { target(); return; }
   const el = document.createElement('div');
   el.className = 'pop acts ctx';
   el.innerHTML = `<button type="button" class="tgt-btn">${TGT_SVG}${esc(t('target.set'))}</button>
@@ -1023,7 +1027,7 @@ function renderLegend() {
   b.innerHTML = `${mineBadge('red', 'star', 24)}<span>${esc(t('mine.legend'))}</span><span class="n">${state.mine.length}</span>`;
   b.onclick = () => { state.mineOff = !state.mineOff; store.set('mineOff', state.mineOff); renderLegend(); renderMine(); };
   el.appendChild(b);
-  if (REMOTE) return;
+  if (!MINE_EDIT) return;
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'btn mine-place' + (placingMine ? ' on' : '');
@@ -1659,7 +1663,12 @@ function renderLan(st) {
   $('#lan-url').textContent = st.url || '';
   $('#lan-msg').hidden = !st.error;
   $('#lan-msg').textContent = tMsg(st.error) || '';
+  $('#lan-markers').checked = !!st.markers;
 }
+$('#lan-markers').onchange = async e => {
+  try { renderLan(await post('/api/lan/markers', { enabled: e.target.checked })); }
+  catch (err) { e.target.checked = !e.target.checked; $('#lan-msg').hidden = false; $('#lan-msg').textContent = tMsg(err.message); }
+};
 async function setLan(enabled) {
   const btn = enabled ? $('#share-on') : $('#share-stop'), label = btn.textContent;
   btn.disabled = true;

@@ -1,6 +1,6 @@
 import pytest
 
-from botw_progress.server import State
+from botw_progress.server import State, markers_editable, post_allowed
 
 
 class RecordingState(State):
@@ -34,3 +34,33 @@ def test_rebuild_before_setup_is_refused(install, ready):
     with pytest.raises(ValueError, match='Set up the app first'):
         state.rebuild()
     assert state.started == []
+
+
+ON = {'lan_markers': True}
+
+
+def test_this_device_may_change_anything():
+    assert post_allowed('/api/setup/rebuild', remote=False, cfg={})
+    assert post_allowed('/api/markers', remote=False, cfg={})
+
+
+def test_other_devices_change_nothing_by_default():
+    assert not post_allowed('/api/markers', remote=True, cfg={})
+    assert not markers_editable(remote=True, cfg={})
+
+
+def test_the_switch_lets_other_devices_save_markers():
+    assert post_allowed('/api/markers', remote=True, cfg=ON)
+    assert markers_editable(remote=True, cfg=ON)
+
+
+@pytest.mark.parametrize(
+    'path', ['/api/setup/rebuild', '/api/setup/apply', '/api/game/start', '/api/teleport', '/api/lan', '/api/quit']
+)
+def test_the_switch_opens_nothing_but_markers(path):
+    assert not post_allowed(path, remote=True, cfg=ON)
+
+
+def test_only_a_real_true_turns_it_on():
+    assert not post_allowed('/api/markers', remote=True, cfg={'lan_markers': 'yes'})
+    assert not markers_editable(remote=True, cfg={'lan_markers': 1})

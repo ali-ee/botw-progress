@@ -58,7 +58,9 @@ app for the docs, never data the app reads.
   copy of the repository whose data folder holds data built from your own game files (never the repository folder
   itself), with `--port` and `--save-dir`. A headless browser (Playwright) can drive it: do what a player would
   (click, right-click, fill in, reload) and check the result and that the console shows no errors. Also check what
-  the change touches: stacked-marker lists, spoiler-free mode, search, the target, and the read-only phone view.
+  the change touches: stacked-marker lists, spoiler-free mode, search, the target, and the phone view (read-only,
+  and with *Other devices can add and edit my markers* on). Other devices may only ever change the markers
+  (`post_allowed` in `server.py`): never open another request to them.
 - Changes to the build (`botw-progress.spec`, `tools/make_appimage.py`, the release workflow): build locally with the
   spec and start what it made (`--no-browser --port <n>`, then `/api/ping`); the release workflow smoke-tests every
   system the same way.
