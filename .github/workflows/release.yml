@@ -89,7 +89,8 @@ jobs:
             run: dist/BotWProgressMap-linux-aarch64.AppImage
             files: dist/BotWProgressMap-linux-aarch64.AppImage
           - target: macos-arm64
-            os: macos-14
+            # (latest: always Apple Silicon, and never retired from under the workflow like a fixed version)
+            os: macos-latest
             experimental: true
             run: dist/BotW Progress Map.app/Contents/MacOS/botw-progress
             files: dist/BotWProgressMap-macos-arm64.zip
@@ -141,7 +142,9 @@ jobs:
   release:
     name: Tag and publish the release
     needs: [version, build]
-    if: needs.version.outputs.version != ''
+    # always(): also when an experimental build failed or never started (a retired runner image is cancelled, which
+    # continue-on-error doesn't cover). The supported files are checked before releasing instead.
+    if: always() && needs.version.result == 'success' && needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write   # the tag and the release
@@ -165,4 +168,7 @@ jobs:
         # Same commit and tags as the version job (runs never overlap: concurrency), so the same version.
         run: |
           ls -l dist
+          for f in dist/BotWProgressMap.exe dist/BotWProgressMap-linux-x86_64; do
+            [ -f "$f" ] || { echo "::error::$f is missing: a supported build failed"; exit 1; }
+          done
           npx --yes $(printf -- '-p %s ' $SEMANTIC_RELEASE) semantic-release
