@@ -128,4 +128,5 @@ bun --bun run release --dry-run --no-ci
 
 `bun --bun` runs semantic-release on bun itself, which reports itself to it as Node.js 26.3. semantic-release 26 and
 its newest plugins ask for Node.js 26.13 or newer, so they stay at semantic-release 25 and the plugin versions that
-go with it until bun reports a newer Node.js.
+go with it until bun reports a newer Node.js. That includes `conventional-changelog-conventionalcommits` 9: version
+10 needs the changelog writer of release-notes-generator 15, and with 14 the release notes fail to render.
