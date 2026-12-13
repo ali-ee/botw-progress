@@ -42,7 +42,7 @@ CONTENT_TYPES = {
 }
 # Bump when what build_mapdata, build_quests or build_outfits write changes: existing installs then rebuild their
 # data (not the tiles).
-DATA_VERSION = 10   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops, 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json)
+DATA_VERSION = 11   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops, 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json), 11: dragons
 
 
 def have_assets():

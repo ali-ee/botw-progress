@@ -44,7 +44,8 @@ of all of them.
 
 Also on the map: the **Captured Memories** (each spot with its album photo and whether you've recalled it; the
 last one shows once the twelve are done, as in the game), the 10 **Zora Stone Monuments** (read or not), the
-**Ancient Tech Labs**, the **Stables**, and **Malanya**, the Horse God who brings back a horse that died. Under
+**Ancient Tech Labs**, the **Stables**, **Malanya**, the Horse God who brings back a horse that died, and the
+**Dragons**: Farosh, Dinraal and Naydra where each rises, the routes they fly and the parts they drop. Under
 *Services*: the **Goddess Statues** and **cooking pots**. Popups say how a chest is hidden (buried, behind a cracked
 wall, frozen in ice, in an enemy camp...), what keeps a shrine hidden or sealed (which quest, ice), and which weapons
 hang on a Hinox's necklace, all worked out from the game files.
@@ -168,6 +169,7 @@ works out the next version, builds both apps with it (`tools/set_version.py` wri
 | Great Fairies | placed `Npc_DressFairy_0N` | `RevivalGreatFairy<N+1>` |
 | Hinox, Talus, Molduga | placed `Enemy_Giant*`, `Enemy_Golem*`, `Enemy_Sandworm*` | `MainField_IsDefeat_<actor>_<id>` |
 | Chests | placed `TBox_*`, contents from `DropActor` | `MainField_<actor>_<id>` |
+| Dragons | placed `Enemy_Dragon_<kind>`, routes from the rails named `Dragon_<kind>_*`, parts from the drop tables its `AIProgram` names in `DropTable/Enemy_Dragon.bdrop` | not tracked |
 | Quests | `Quest/QuestProduct.sbquestpack` (in `TitleBG.pack`), texts `QuestMsg/QL_<quest>.msbt` | each step's `NextFlag` |
 
 Placed actors are read from the 80 map sections (`Map/MainField/<A-J>-<1-8>_{Static,Dynamic}.smubin`, the DLC's

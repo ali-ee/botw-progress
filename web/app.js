@@ -72,6 +72,8 @@ const CATS = [
   { key: 'tech_lab', data: 'tech_labs', label: t('cat.tech_lab'), icon: 'tech_lab', group: t('group.places'), on: true },
   // Malanya brings back a horse that died: a place to go, nothing to complete
   { key: 'horse_god', data: 'horse_gods', label: t('cat.horse_god'), icon: 'horse_god', group: t('group.places'), on: true, track: false, note: 'pop.horse_god' },
+  // Farosh, Dinraal and Naydra where they rise, with the routes they fly (build_mapdata.dragons)
+  { key: 'dragon', data: 'dragons', label: t('cat.dragon'), icon: 'dragon', group: t('group.places'), on: true, track: false, note: 'pop.dragon' },
   { key: 'memory', data: 'memories', label: t('cat.memory'), icon: 'memory', group: t('group.memories'), on: true },
   { key: 'zora_monument', data: 'zora_monuments', label: t('cat.zora_monument'), icon: 'zora_monument', group: t('group.memories') },
   { key: 'hinox', data: 'hinoxes', label: t('cat.hinox'), icon: 'hinox', group: t('group.bosses') },
@@ -86,6 +88,8 @@ const CATS = [
   { key: 'goddess_statue', data: 'goddess_statues', label: t('cat.goddess_statue'), icon: 'goddess_statue', group: t('group.services'), track: false, service: true },
   { key: 'cooking_pot', data: 'cooking_pots', label: t('cat.cooking_pot'), icon: 'cooking_pot', group: t('group.services'), size: 20, track: false, service: true },
 ];
+// a dragon's route colour, by the kind in its actor's name (Enemy_Dragon_Fire)
+const DRAGON_COLOR = { Electric: '#d6e34a', Fire: '#ef6a3a', Ice: '#7cc8f2' };
 // Not a marker layer, but switched on and off in the legend the same way (its key in state.off): place names
 const NAMES = 'names';
 const LEGEND = [...CATS, { key: NAMES, on: true, phone: true }];
@@ -463,6 +467,10 @@ function popupRows(cat, o, done, found) {
   if (o.hint && !done) extra += `<div class="row hint">${esc(t('hint.chest.' + o.hint))}</div>`;
   if (o.seal && !done) extra += `<div class="row hint">${esc(t('hint.shrine.' + o.seal, { quest: o.seal_quest || '' }))}</div>`;
   if (o.necklace) extra += `<div class="row">${esc(t('pop.necklace', { items: o.necklace.join(', ') }))}</div>`;
+  // a dragon: the spring or lake it rises from, the parts it drops, and a tip
+  if (o.drops) extra += (o.place ? `<div class="row">${esc(t('pop.dragonRises', { place: o.place }))}</div>` : '')
+    + (o.drops.length ? `<div class="row">${esc(t('pop.dragonDrops', { items: o.drops.join(', ') }))}</div>` : '')
+    + `<div class="row hint">${esc(t('hint.dragon'))}</div>`;
   return `<div class="row">${esc(cat.label)}</div>${extra}
     ${status}
     <div class="row">x ${Math.round(p.x)} · y ${Math.round(p.y)} · z ${Math.round(p.z)}</div>`;
@@ -600,6 +608,9 @@ function render() {
       ms.push(m);
       // a Korok's puzzle: the flowers to follow, a race from its start, or the loop a moving light flies
       const path = o.path && (o.path.flowers ? o.path.flowers.map(f => f.position) : o.path.loop || (o.path.start && [o.path.start, o.path.end]));
+      // a dragon's routes, in its own colour
+      if (o.route && !hidden) for (const r of o.route)
+        pathLayer.addLayer(L.polyline(r.map(([x, z]) => toLatLng({ x, z })), { color: DRAGON_COLOR[o.kind] || '#9fd3b4', weight: 2, opacity: 0.7, dashArray: '6 6', interactive: false }));
       if (path && !isDone && !hidden) {
         pathLayer.addLayer(L.polyline(path.map(toLatLng), { color: o.path.loop ? '#f3e39a' : cat.key === 'carry_korok' ? '#e3c27a' : '#6fd3c2', weight: 2, opacity: 0.8, dashArray: '4 4', interactive: false }));
         if (o.path.flowers) for (const f of path) pathLayer.addLayer(L.circleMarker(toLatLng(f), { radius: 2.5, color: '#f5a3d0', weight: 1, fillOpacity: 1, interactive: false }));

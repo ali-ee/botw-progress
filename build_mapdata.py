@@ -453,6 +453,85 @@ def services(objs, nearest_place):
     return out
 
 
+# The dragons (Farosh, Dinraal, Naydra): placed as Enemy_Dragon_<kind>, parked under the map, and flown along the
+# rails named Dragon_<kind>_... (their routes, from where each rises). The parts they drop: each dragon's AI program
+# names its tables in the shared drop table (Actor/DropTable/Enemy_Dragon.bdrop). Not tracked: they fly every day.
+DRAGON = re.compile(r'Enemy_Dragon_([A-Za-z]+)')
+DRAGON_RAIL = 'Dragon_{}_'
+SAME_POINT = 5   # m: where one piece of a route ends and the next starts
+
+
+def _strings(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for x in v.values():
+            yield from _strings(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from _strings(x)
+
+
+def dragon_drops(rf, actor):
+    """The items a dragon drops: the tables of its drop table its AI program names. [] when the files differ."""
+    try:
+        files = gamefiles.sarc(rf.read(f'Actor/Pack/{actor}.sbactorpack'))
+        ai = gamefiles.aamp(files[f'Actor/AIProgram/{actor}.baiprog'])
+        drop = gamefiles.aamp(next(d for n, d in files.items() if n.startswith('Actor/DropTable/')))
+    except (FileNotFoundError, KeyError, StopIteration, ValueError):
+        return []
+    header = drop.get(crc('Header'), {})
+    tables = {header.get(crc(f'Table{i:02d}')) for i in range(1, (header.get(crc('TableNum')) or 0) + 1)}
+    out = []
+    for name in _strings(ai):
+        if name in tables:
+            t = drop.get(crc(name), {})
+            for i in range(1, (t.get(crc('ColumnNum')) or 0) + 1):
+                item = t.get(crc(f'ItemName{i:02d}'))
+                if isinstance(item, str) and item not in out:
+                    out.append(item)
+    return out
+
+
+def dragon_starts(routes):
+    """Where a dragon's route begins: each piece's start that no other piece ends at. A route without one (Naydra
+    circles Mount Lanayru) begins at its highest point, the spring on the top."""
+    starts = [r[0] for r in routes if not any(_dist(r[0], o[-1]) < SAME_POINT for o in routes if o is not r)]
+    return starts or [max((p for r in routes for p in r), key=lambda p: p[1])]
+
+
+def dragons(rf, objs, rails, actor_name, nearest_place):
+    kinds = sorted({m.group(1) for o in objs for m in [DRAGON.fullmatch(o['UnitConfigName'])] if m})
+    # the ground under a spot: the height of the nearest placed actor at or below it (a dragon rises from a lake
+    # under the cliffs around it)
+    grid = collections.defaultdict(list)
+    for o in objs:
+        t = o['Translate']
+        grid[int(t[0] // 64), int(t[2] // 64)].append(t)
+
+    def ground(t):
+        near = [q for dx in (-1, 0, 1) for dz in (-1, 0, 1) for q in grid.get((int(t[0] // 64) + dx, int(t[2] // 64) + dz), ())
+                if -100 < q[1] <= t[1] + 10]   # (not the dragons themselves, parked under the map)
+        return min(near, key=lambda q: (q[0] - t[0]) ** 2 + (q[2] - t[2]) ** 2)[1] if near else t[1]
+
+    out = []
+    for kind in kinds:
+        own = [r for r in rails.values() if str(r.get('UniqueName') or '').startswith(DRAGON_RAIL.format(kind))]
+        routes = [[q['Translate'] for q in r['RailPoints']] for r in own if len(r.get('RailPoints') or ()) > 1]
+        if not routes:
+            continue   # (a dragon without a route of its own, like Naydra under Malice)
+        actor = f'Enemy_Dragon_{kind}'
+        drops = [actor_name(i) for i in dragon_drops(rf, actor)]
+        path = [[[round(q['x']), round(q['z'])] for q in rail_points(r)] for r in own if rail_points(r)]
+        for i, t in enumerate(dragon_starts(routes)):
+            e = {'display_name': actor_name(actor) or kind, 'actor': actor, 'kind': kind,
+                 'position': pos([t[0], ground(t), t[2]]), 'place': nearest_place(t), 'drops': [d for d in drops if d]}
+            if i == 0:
+                e['route'] = path   # (drawn once per dragon)
+            out.append(e)
+    return out
+
+
 def build(extracted, out=OUT, lang='USen', log=print):
     rf = gamefiles.Romfs(extracted)
     raw, lang = messages(rf, lang)
@@ -623,6 +702,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
     def nearest(t, among):
         return min(among, key=lambda p: (p[0]['X'] - t[0]) ** 2 + (p[0]['Z'] - t[2]) ** 2)[1] if among else None
     data.update(services(objs, lambda t: nearest(t, named)))
+    data['dragons'] = dragons(rf, objs, rails, actor_name, lambda t: nearest(t, named))
     data['memories'] = memories(rf, objs, text, flags, Path(out).parent / 'memories')
     data['region_names'] = region_names(rf, places)   # text on the map, not markers: nothing to track
     data['meta'] = {'lang': lang, 'built': int(time.time())}   # (built: a new URL for the memory photos after a rebuild)

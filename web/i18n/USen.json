@@ -363,5 +363,10 @@
   "tp.going": "Teleporting… Link lands once the ground there has loaded.",
   "tp.warn": "Stand still first: not while riding, in a cutscene or a loading screen",
   "tp.notLive": "Teleport needs the game running live (start it from the Play button).",
-  "tp.failed": "The game didn't teleport: {error}"
+  "tp.failed": "The game didn't teleport: {error}",
+  "cat.dragon": "Dragons",
+  "pop.dragon": "Flies every day; not part of your progress",
+  "pop.dragonRises": "Rises at {place}",
+  "pop.dragonDrops": "Drops: {items}",
+  "hint.dragon": "Shoot a part with an arrow and it falls to the ground. The dashed line is the route it flies."
 }

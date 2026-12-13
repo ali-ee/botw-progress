@@ -28,6 +28,7 @@ CATEGORIES = {
     'treasure_chest': ('treasure_chests', 'nonzero'),
     'tech_lab':       ('tech_labs', 'nonzero'),        # Location_<lab>: discovered
     'horse_god':      ('horse_gods', 'none'),          # Malanya: a place to go, nothing to complete
+    'dragon':         ('dragons', 'none'),             # Farosh, Dinraal, Naydra: they fly every day
     'memory':         ('memories', 'nonzero'),         # IsPlayed_Demo126_0 ... 138: the memory was recalled
     'zora_monument':  ('zora_monuments', 'nonzero'),   # ZoraRelief_Check_NN: the monument was read
     'stable':         ('stables', 'nonzero'),          # Location_<stable>: discovered

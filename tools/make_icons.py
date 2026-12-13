@@ -29,6 +29,8 @@ ICONS = {
     'tech_lab': ('#2f6db0', '<path d="M5 16c3-5 7-7 11-7s8 2 11 7c-3 5-7 7-11 7s-8-2-11-7z"/><circle cx="16" cy="16" r="3.6" fill="#2f6db0"/><path d="M16 23v4" stroke-width="2"/>', W),
     # a horse's head (Malanya)
     'horse_god': ('#7c5aa6', '<path d="M11 25l1.5-7-3.5-1.5 2-5.5 5-4 2.5 1 4 6-2 1.5-3-2-1 4 2.5 7.5z"/>', W),
+    # a dragon's head with its horns
+    'dragon': ('#3f8a6a', '<path d="M8 24c1-5 3-8 7-9l-4-6 6 4 1-6 2 7c3 1 5 3 5 6l-4 1-2-2-3 3-3-1-1 3z"/><circle cx="19.5" cy="15.5" r="1.3" fill="#3f8a6a"/>', W),
     # places to use: a stable's roof and door, a Goddess Statue with her wings, a pot over the fire
     'stable': ('#9a7442', '<path d="M5.5 16 16 7l10.5 9h-2.5v9h-15v-9z"/><path d="M13 25v-6a3 3 0 0 1 6 0v6z" fill="#9a7442"/>', W),
     'goddess_statue': ('#5f86b8', '<circle cx="16" cy="8.5" r="3"/><path d="M16 12c-3 0-5 2-5.5 5l-1.5 9h14l-1.5-9c-.5-3-2.5-5-5.5-5z"/><path d="M9 14.5c-2-1.5-3.5-3.5-3.5-6 2.5.5 4.5 2 5.5 4z"/><path d="M23 14.5c2-1.5 3.5-3.5 3.5-6-2.5.5-4.5 2-5.5 4z"/>', W),
