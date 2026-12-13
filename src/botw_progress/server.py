@@ -7,6 +7,7 @@ On first start the page shows a setup screen: pick the Savage Wind data folder (
 save/, found automatically when possible), then it draws the map and builds the collectibles and quest list
 from your own game files.
 """
+
 import argparse
 import contextlib
 import json
@@ -36,9 +37,15 @@ APP_ID = 'botw-progress-map'
 # which often doesn't know .webp (and Python only knows it from 3.13 on), so the map tiles were sent as
 # application/octet-stream. Download managers such as IDM then take each tile for a file download.
 CONTENT_TYPES = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml',
-    '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json',
+    '.webp': 'image/webp',
+    '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.jpg': 'image/jpeg',
+    '.ico': 'image/x-icon',
 }
 # Bump when what build_mapdata, build_quests or build_outfits write changes: existing installs then rebuild their
 # data (not the tiles).
@@ -57,8 +64,12 @@ def have_assets():
 def tiles_current():
     """Map tiles drawn by the current tile code (older ones get redrawn)."""
     from . import maptiles
+
     try:
-        return json.loads((ASSETS / 'tiles' / 'meta.json').read_text(encoding='utf-8')).get('version') == maptiles.TILES_VERSION
+        return (
+            json.loads((ASSETS / 'tiles' / 'meta.json').read_text(encoding='utf-8')).get('version')
+            == maptiles.TILES_VERSION
+        )
     except (OSError, ValueError):
         return False
 
@@ -94,7 +105,7 @@ def ui_strings(lang):
         except (OSError, ValueError):
             continue
         for k, v in d.items():
-            if isinstance(v, dict):   # nested tables: messages from the server, labels in the map data
+            if isinstance(v, dict):  # nested tables: messages from the server, labels in the map data
                 out[k] = {**out.get(k, {}), **v}
             elif not k.startswith('_'):
                 out[k] = v
@@ -107,6 +118,7 @@ def _platform_strings(strings):
     """The texts are written for Windows. Elsewhere they name this system's game binary (also in the keys
     of the `server` table, which are this app's own English messages), and the Windows firewall prompt becomes
     the firewall hint (`share.firewall.linux`), on its own and inside `lan.note`."""
+
     def fix(s):
         return s.replace('savagewind.exe', GAME_EXE)
 
@@ -127,6 +139,7 @@ def _platform_strings(strings):
 class Ui:
     """How the page is shown: in the app's own window (pywebview: Edge WebView2 on Windows, GTK or Qt on
     Linux when running from source) or in the browser (always, in the packaged Linux build)."""
+
     mode = 'browser'
     window = None
     url = None
@@ -143,19 +156,19 @@ class Ui:
             w.restore()
             w.show()
             w.on_top = True
-            w.on_top = cls.view == 'mini'   # the mini map stays on top
+            w.on_top = cls.view == 'mini'  # the mini map stays on top
         except Exception:
             traceback.print_exc()
 
     # Mini map (/api/window): a small window in a corner of the screen that stays on top of the game, with only
     # the map following Link. The normal window keeps its size and place to go back to; the mini one's are kept
     # in the ui prefs (key 'mini', written here, never by the page) for next time.
-    MIN_SIZE = (760, 520)    # the normal window: side panel and map
+    MIN_SIZE = (760, 520)  # the normal window: side panel and map
     MINI_SIZE = (360, 360)
-    MINI_MIN = (240, 240)    # below this the zoom buttons and the way back no longer fit
+    MINI_MIN = (240, 240)  # below this the zoom buttons and the way back no longer fit
     MINI_MARGIN = 16
     view = 'normal'
-    normal = None            # (x, y, width, height, maximized) before going mini
+    normal = None  # (x, y, width, height, maximized) before going mini
     state = None
 
     @classmethod
@@ -238,13 +251,17 @@ class Ui:
         if WINDOWS and form is not None:
             try:
                 from System.Windows.Forms import Screen
+
                 k = form._scale or 1
-                return [(int(a.X / k), int(a.Y / k), int(a.Width / k), int(a.Height / k))
-                        for a in (sc.WorkingArea for sc in Screen.AllScreens)]
+                return [
+                    (int(a.X / k), int(a.Y / k), int(a.Width / k), int(a.Height / k))
+                    for a in (sc.WorkingArea for sc in Screen.AllScreens)
+                ]
             except Exception:
                 traceback.print_exc()
         try:
             import webview
+
             areas = [(sc.x, sc.y, sc.width, sc.height - 48) for sc in webview.screens]
             if areas:
                 return areas
@@ -276,6 +293,7 @@ class Ui:
             def apply():
                 k = form._scale or 1
                 form.MinimumSize = Size(int(size[0] * k), int(size[1] * k))
+
             if form.InvokeRequired:
                 form.Invoke(Action(apply))
             else:
@@ -308,9 +326,18 @@ class Ui:
         from ctypes import wintypes as W
 
         class GUITHREADINFO(ctypes.Structure):
-            _fields_ = [('cbSize', W.DWORD), ('flags', W.DWORD), ('hwndActive', W.HWND), ('hwndFocus', W.HWND),
-                        ('hwndCapture', W.HWND), ('hwndMenuOwner', W.HWND), ('hwndMoveSize', W.HWND),
-                        ('hwndCaret', W.HWND), ('rcCaret', W.RECT)]
+            _fields_ = [
+                ('cbSize', W.DWORD),
+                ('flags', W.DWORD),
+                ('hwndActive', W.HWND),
+                ('hwndFocus', W.HWND),
+                ('hwndCapture', W.HWND),
+                ('hwndMenuOwner', W.HWND),
+                ('hwndMoveSize', W.HWND),
+                ('hwndCaret', W.HWND),
+                ('rcCaret', W.RECT),
+            ]
+
         GUI_INMENUMODE, GA_ROOT, WM_CANCELMODE = 0x4, 2, 0x1F
         user32 = ctypes.WinDLL('user32')
         user32.GetWindowThreadProcessId.argtypes = (W.HWND, ctypes.c_void_p)
@@ -332,10 +359,12 @@ class Ui:
     @classmethod
     def quit(cls, server):
         if cls.window:
-            cls.window.destroy()   # ends webview.start(); main() then stops the server
+            cls.window.destroy()  # ends webview.start(); main() then stops the server
         else:
             server.shutdown()
-CSRF_HEADER = 'X-BotW-Progress'   # POSTs must carry it, so other websites can't drive this local app
+
+
+CSRF_HEADER = 'X-BotW-Progress'  # POSTs must carry it, so other websites can't drive this local app
 
 
 # ---------------------------------------------------------------- install folders
@@ -351,14 +380,19 @@ def _has_game_exe(folder):
 
 
 def _is_data_folder(folder):
-    return ((folder / 'extracted' / 'romfs').is_dir() or (folder / 'save').is_dir()
-            or (folder / 'savagewind.ini').is_file() or _has_game_exe(folder))
+    return (
+        (folder / 'extracted' / 'romfs').is_dir()
+        or (folder / 'save').is_dir()
+        or (folder / 'savagewind.ini').is_file()
+        or _has_game_exe(folder)
+    )
 
 
 def _slot_dirs(folder):
     try:
-        return [d for d in Path(folder).iterdir()
-                if d.is_dir() and d.name.isdigit() and (d / 'game_data.sav').is_file()]
+        return [
+            d for d in Path(folder).iterdir() if d.is_dir() and d.name.isdigit() and (d / 'game_data.sav').is_file()
+        ]
     except OSError:
         return []
 
@@ -392,19 +426,22 @@ def inspect(path):
         info['game'] = (root / 'extracted' / 'romfs' / 'Pack' / 'Bootup.pack').is_file()
         save_dir = _saves_under(root / 'save')
     else:
-        save_dir = _saves_under(p) or _saves_under(p / 'save')   # a plain save folder (e.g. from an emulator)
+        save_dir = _saves_under(p) or _saves_under(p / 'save')  # a plain save folder (e.g. from an emulator)
     if save_dir:
         info['save_dir'] = str(save_dir)
         info['slots'] = len(_slot_dirs(save_dir))
     if not root and not save_dir:
-        info['notes'].append(f"This doesn't look like a Savage Wind folder: no {GAME_EXE}, extracted or save "
-                             "folder inside.")
+        info['notes'].append(
+            f"This doesn't look like a Savage Wind folder: no {GAME_EXE}, extracted or save folder inside."
+        )
     elif not info['game']:
-        info['notes'].append("No game files (extracted/romfs) here. The map, the collectibles and the quests are "
-                             "built from Savage Wind's game files, so pick the Savage Wind folder (the one with "
-                             f"{GAME_EXE}, or its data folder with extracted and save).")
+        info['notes'].append(
+            'No game files (extracted/romfs) here. The map, the collectibles and the quests are '
+            "built from Savage Wind's game files, so pick the Savage Wind folder (the one with "
+            f'{GAME_EXE}, or its data folder with extracted and save).'
+        )
     elif not save_dir:
-        info['notes'].append("No saves yet. Play until the game saves once, and the map will pick it up.")
+        info['notes'].append('No saves yet. Play until the game saves once, and the map will pick it up.')
     info['ok'] = bool(info['game'])
     info['exe'] = bool(root and _has_game_exe(root))
     return info
@@ -432,7 +469,7 @@ def _drives():
     if WINDOWS:
         return [Path(f'{d}:/') for d in string.ascii_uppercase if os.path.exists(f'{d}:/')]
     mounts = _subfolders(Path('/mnt'))
-    for parent in (Path('/media'), Path('/run/media')):   # <drive> or <user>/<drive>
+    for parent in (Path('/media'), Path('/run/media')):  # <drive> or <user>/<drive>
         for d in _subfolders(parent):
             mounts += [d, *_subfolders(d)]
     return [Path('/opt'), *mounts]
@@ -486,13 +523,13 @@ def save_config(cfg):
 
 # ---------------------------------------------------------------- live position
 
-LIVE_PORT = 7777        # Savage Wind's control port when it is started with SAVAGEWIND_CONTROL=7777
-LIVE_POLL_S = 0.25      # four times a second while the game answers
-LIVE_STALE_S = 2.0      # no good answer for this long: not live any more
-LIVE_IDLE_S = 6.0       # stop asking the game when no page has asked /api/live for this long
-LIVE_TIMEOUT_S = 1.5    # connect and reply timeout; a reply normally comes within one frame
-TELEPORT_TIMEOUT_S = 5.0   # `goto` answers once it has started the move
-TELEPORT_LIFT_M = 2.0   # Link is put this far above the spot and drops onto the ground (Savage Wind's own lift is 1-3)
+LIVE_PORT = 7777  # Savage Wind's control port when it is started with SAVAGEWIND_CONTROL=7777
+LIVE_POLL_S = 0.25  # four times a second while the game answers
+LIVE_STALE_S = 2.0  # no good answer for this long: not live any more
+LIVE_IDLE_S = 6.0  # stop asking the game when no page has asked /api/live for this long
+LIVE_TIMEOUT_S = 1.5  # connect and reply timeout; a reply normally comes within one frame
+TELEPORT_TIMEOUT_S = 5.0  # `goto` answers once it has started the move
+TELEPORT_LIFT_M = 2.0  # Link is put this far above the spot and drops onto the ground (Savage Wind's own lift is 1-3)
 _YAW = re.compile(r'(?:^|\s)yaw=(-?\d+(?:\.\d+)?)(?:\s|$)')
 
 
@@ -513,8 +550,12 @@ def parse_pos_reply(line):
     # (its error before a save is loaded, and a place line starting with "swr:").
     if not d.get('ok'):
         err = str(d.get('error') or '')[:200]
-        return {'live': False, 'in_world': False, 'reason': 'not_in_world' if err == 'No world loaded' else 'unreadable',
-                'error': err}
+        return {
+            'live': False,
+            'in_world': False,
+            'reason': 'not_in_world' if err == 'No world loaded' else 'unreadable',
+            'error': err,
+        }
     data = d.get('data')
     if not isinstance(data, dict) or not str(data.get('place') or '').startswith('swr:'):
         return {'live': False, 'in_world': False, 'reason': 'unreadable'}
@@ -522,7 +563,7 @@ def parse_pos_reply(line):
         x, y, z = (float(data[k]) for k in ('x', 'y', 'z'))
     except (KeyError, TypeError, ValueError):
         return {'live': False, 'in_world': False, 'reason': 'unreadable'}
-    if not all(abs(v) < 100000 for v in (x, y, z)):   # also rejects nan and inf
+    if not all(abs(v) < 100000 for v in (x, y, z)):  # also rejects nan and inf
         return {'live': False, 'in_world': False, 'reason': 'unreadable'}
     out = {'live': True, 'in_world': True, 'x': x, 'y': y, 'z': z}
     m = _YAW.search(str(data.get('place') or ''))
@@ -542,14 +583,15 @@ class LiveGame:
     times a second while a page wants the live position (it polls /api/live) and nothing at all otherwise; while the
     game isn't there it tries again after 1, 2, 4 ... up to 10 seconds. A connection that stops answering is closed
     and opened anew."""
-    REQUEST = b'pos\n'   # the one command the poller sends
+
+    REQUEST = b'pos\n'  # the one command the poller sends
 
     def __init__(self, port):
         self.port = port
         self.lock = threading.Lock()
-        self.wanted = 0.0          # monotonic time of the last /api/live
+        self.wanted = 0.0  # monotonic time of the last /api/live
         self.result = {'live': False, 'in_world': False, 'reason': 'missing'}
-        self.good_at = None        # monotonic time of the last position
+        self.good_at = None  # monotonic time of the last position
         self.seq = 0
         self.thread = None
 
@@ -578,7 +620,7 @@ class LiveGame:
             x, y, z = (float(v) for v in (x, y, z))
         except (TypeError, ValueError):
             return {'ok': False, 'error': 'bad position'}
-        if not all(abs(v) < 10000 for v in (x, y, z)):   # Hyrule is about ±6000 across (also rejects nan and inf)
+        if not all(abs(v) < 10000 for v in (x, y, z)):  # Hyrule is about ±6000 across (also rejects nan and inf)
             return {'ok': False, 'error': 'bad position'}
         y += TELEPORT_LIFT_M
         try:
@@ -590,7 +632,7 @@ class LiveGame:
                     if not chunk:
                         break
                     buf += chunk
-        except OSError:   # refused (game not running or not started with SAVAGEWIND_CONTROL), timed out
+        except OSError:  # refused (game not running or not started with SAVAGEWIND_CONTROL), timed out
             return {'ok': False, 'error': 'not_running'}
         try:
             d = json.loads(buf.split(b'\n', 1)[0].decode('utf-8', 'replace'))
@@ -607,9 +649,12 @@ class LiveGame:
                 r['seq'] = self.seq
                 r['t'] = round(time.time() * 1000)
                 self.good_at = time.monotonic()
-            elif r.get('reason') in ('missing', 'unreadable') and self.result.get('live') \
-                    and time.monotonic() - self.good_at < LIVE_STALE_S:
-                return   # one bad poll: the last position stands until it is stale
+            elif (
+                r.get('reason') in ('missing', 'unreadable')
+                and self.result.get('live')
+                and time.monotonic() - self.good_at < LIVE_STALE_S
+            ):
+                return  # one bad poll: the last position stands until it is stale
             self.result = r
 
     def _run(self):
@@ -618,7 +663,7 @@ class LiveGame:
             while True:
                 with self.lock:
                     if time.monotonic() - self.wanted > LIVE_IDLE_S:
-                        self.thread = None   # (status() starts a new one)
+                        self.thread = None  # (status() starts a new one)
                         self.result = {'live': False, 'in_world': False, 'reason': 'missing'}
                         return
                 started = time.monotonic()
@@ -641,7 +686,7 @@ class LiveGame:
                     self._set(parse_pos_reply(line.decode('utf-8', 'replace')))
                     backoff = 1.0
                     wait = LIVE_POLL_S - (time.monotonic() - started)
-                except OSError:   # refused (game not running or no SAVAGEWIND_CONTROL), timed out, closed
+                except OSError:  # refused (game not running or no SAVAGEWIND_CONTROL), timed out, closed
                     if sock is not None:
                         sock.close()
                         sock = None
@@ -654,6 +699,7 @@ class LiveGame:
 
 
 # ---------------------------------------------------------------- state
+
 
 class State:
     def __init__(self, save_override=None):
@@ -689,9 +735,14 @@ class State:
 
     def setup_status(self, with_candidates=False):
         st = {
-            'version': VERSION, 'ready': self.ready(), 'install': self.install,
-            'save_override': self.save_override, 'data_dir': str(DATA), 'portable': PORTABLE,
-            'game_exe': GAME_EXE, 'platform': 'windows' if WINDOWS else sys.platform,
+            'version': VERSION,
+            'ready': self.ready(),
+            'install': self.install,
+            'save_override': self.save_override,
+            'data_dir': str(DATA),
+            'portable': PORTABLE,
+            'game_exe': GAME_EXE,
+            'platform': 'windows' if WINDOWS else sys.platform,
             'assets': {'map': have_assets(), 'quests': self.quests is not None, 'outfits': self.outfits is not None},
             'job': dict(self.job),
             'lang': self.lang_info(),
@@ -716,7 +767,11 @@ class State:
         """True when game files are available but the map or its data is missing or from an older version
         (e.g. after an update). The rebuild skips the map tiles when they're already there."""
         return bool(self.install and self.install.get('game')) and not (
-            have_assets() and built_version() == DATA_VERSION and tiles_current() and built_lang() == self.effective_lang())
+            have_assets()
+            and built_version() == DATA_VERSION
+            and tiles_current()
+            and built_lang() == self.effective_lang()
+        )
 
     # ---- language of the game text (place, item and quest names, quest steps)
     def effective_lang(self):
@@ -727,10 +782,13 @@ class State:
         return gamelang.game_language((self.install or {}).get('path'))
 
     def lang_info(self):
-        return {'setting': self.cfg.get('lang') if self.cfg.get('lang') in gamelang.LANGUAGES else 'auto',
-                'game': gamelang.game_language((self.install or {}).get('path')),
-                'effective': self.effective_lang(), 'built': built_lang(),
-                'options': [[k, v] for k, v in gamelang.LANGUAGES.items()]}
+        return {
+            'setting': self.cfg.get('lang') if self.cfg.get('lang') in gamelang.LANGUAGES else 'auto',
+            'game': gamelang.game_language((self.install or {}).get('path')),
+            'effective': self.effective_lang(),
+            'built': built_lang(),
+            'options': [[k, v] for k, v in gamelang.LANGUAGES.items()],
+        }
 
     def set_lang(self, lang):
         """'auto' (follow Savage Wind) or a game language code. Rebuilds the map data and quests if needed."""
@@ -752,13 +810,32 @@ class State:
         """Map icons from the game files (a second or so). The app's own icons are used when this fails."""
         try:
             from . import build_icons, gamefiles
+
             rf = romfs or gamefiles.Romfs(Path(self.install['path']) / 'extracted')
             build_icons.build(rf, ASSETS / 'gameicons', log=print)
         except Exception:
             traceback.print_exc()
 
-    UI_PREFS = frozenset({'off', 'known', 'mode', 'layer', 'tab', 'slot', 'qmode', 'qtargets', 'qstarts', 'qsecrets', 'qopen', 'omode', 'oopen',
-                'mystery', 'updateSkip', 'live'})
+    UI_PREFS = frozenset(
+        {
+            'off',
+            'known',
+            'mode',
+            'layer',
+            'tab',
+            'slot',
+            'qmode',
+            'qtargets',
+            'qstarts',
+            'qsecrets',
+            'qopen',
+            'omode',
+            'oopen',
+            'mystery',
+            'updateSkip',
+            'live',
+        }
+    )
 
     def set_prefs(self, values):
         """View settings of the page (legend, filters, layer, tab, ...), kept in config.json so they survive
@@ -787,6 +864,7 @@ class State:
         if not (self.install and self.install.get('game')):
             return False
         from . import build_icons
+
         try:
             meta = json.loads((ASSETS / 'gameicons' / 'meta.json').read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -795,8 +873,14 @@ class State:
 
     def start_upgrade(self, message='Updating the map from your game files…'):
         if self.install and not self.job['running']:
-            self.job = {'running': True, 'progress': 0.0, 'message': message,
-                        'error': None, 'done': False, 'upgrade': True}
+            self.job = {
+                'running': True,
+                'progress': 0.0,
+                'message': message,
+                'error': None,
+                'done': False,
+                'upgrade': True,
+            }
             threading.Thread(target=self._setup_job, args=(self.install,), daemon=True).start()
 
     def _setup_job(self, info):
@@ -806,6 +890,7 @@ class State:
             def prog(frac, msg):
                 job['progress'] = round(lo + (hi - lo) * frac, 3)
                 job['message'] = msg
+
             return prog
 
         try:
@@ -813,6 +898,7 @@ class State:
                 raise RuntimeError('No Savage Wind game files (extracted/romfs) in this folder.')
             romfs = Path(info['path']) / 'extracted'
             from . import build_mapdata, gamefiles, maptiles
+
             rf = gamefiles.Romfs(romfs)
             lang = self.effective_lang()
             if lang not in gamelang.available(rf):
@@ -825,9 +911,10 @@ class State:
             stage(0.6, 0.8)(0, 'Finding shrines, Koroks and everything else in your game files…')
             build_mapdata.build(romfs, ASSETS / 'map_data.json', lang=lang, log=lambda m: stage(0.6, 0.8)(0.5, m[:80]))
             stage(0.8, 0.9)(0, 'Reading the quest list from your game files…')
-            objs = build_mapdata.placed_actors(rf, log=lambda m: None)   # for the quests and the outfits
+            objs = build_mapdata.placed_actors(rf, log=lambda m: None)  # for the quests and the outfits
             try:
                 from . import build_quests
+
                 build_quests.build(romfs, ASSETS / 'quests.json', lang=lang, log=lambda m: None, objs=objs)
             except Exception as e:  # the map still works without quests
                 traceback.print_exc()
@@ -835,13 +922,15 @@ class State:
             stage(0.9, 1)(0, 'Finding every outfit and where to get it…')
             try:
                 from . import build_outfits
+
                 build_outfits.build(romfs, ASSETS / 'outfits.json', lang=lang, log=print, objs=objs)
             except Exception as e:  # the map and quests still work without outfits
                 traceback.print_exc()
                 job['warning'] = (job.get('warning', '') + f' Outfit list not built: {e}').strip()
             # written last: a build cut short is redone on the next start
-            (ASSETS / 'source.json').write_text(json.dumps({'map': 'game', 'data_version': DATA_VERSION, 'lang': lang,
-                                                            'built': time.time()}))
+            (ASSETS / 'source.json').write_text(
+                json.dumps({'map': 'game', 'data_version': DATA_VERSION, 'lang': lang, 'built': time.time()})
+            )
             job['progress'], job['message'] = 1.0, 'Done'
             self.reload()
             job['done'] = True
@@ -904,11 +993,15 @@ def _desktop_folder_dialog(start, title, directory=True):
     """Linux: the desktop's own folder (or file) picker through zenity (GNOME and most others) or kdialog (KDE,
     Steam Deck). Returns (shown, path): shown is False when neither could open a window."""
     if directory:
-        tools = [['zenity', '--file-selection', '--directory', f'--title={title}', f'--filename={start.rstrip("/")}/'],
-                 ['kdialog', '--title', title, '--getexistingdirectory', start]]
+        tools = [
+            ['zenity', '--file-selection', '--directory', f'--title={title}', f'--filename={start.rstrip("/")}/'],
+            ['kdialog', '--title', title, '--getexistingdirectory', start],
+        ]
     else:
-        tools = [['zenity', '--file-selection', f'--title={title}', f'--filename={start.rstrip("/")}/'],
-                 ['kdialog', '--title', title, '--getopenfilename', start]]
+        tools = [
+            ['zenity', '--file-selection', f'--title={title}', f'--filename={start.rstrip("/")}/'],
+            ['kdialog', '--title', title, '--getopenfilename', start],
+        ]
     if 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').upper():
         tools.reverse()
     for cmd in tools:
@@ -920,7 +1013,7 @@ def _desktop_folder_dialog(start, title, directory=True):
             continue
         if r.returncode == 0:
             return True, r.stdout.strip() or None
-        if r.returncode == 1 and not r.stderr.strip():   # cancelled
+        if r.returncode == 1 and not r.stderr.strip():  # cancelled
             return True, None
         print(f'{cmd[0]} failed ({r.returncode}): {r.stderr.strip()[:200]}')
     return False, None
@@ -938,13 +1031,16 @@ def pick_folder(initial=None):
         try:
             import tkinter
             from tkinter import filedialog
+
             root = tkinter.Tk()
-        except Exception as e:   # no Tk in this Python, or no display
+        except Exception as e:  # no Tk in this Python, or no display
             if WINDOWS:
                 raise
             print(f'No folder window: {e}')
-            raise ValueError('Could not open a folder window here. Install zenity or kdialog, or start the app '
-                             'with BOTW_DIR=/path/to/your/savagewind-data-folder.') from e
+            raise ValueError(
+                'Could not open a folder window here. Install zenity or kdialog, or start the app '
+                'with BOTW_DIR=/path/to/your/savagewind-data-folder.'
+            ) from e
         root.withdraw()
         root.attributes('-topmost', True)
         try:
@@ -967,6 +1063,7 @@ def pick_game_file(initial=None):
         try:
             import tkinter
             from tkinter import filedialog
+
             root = tkinter.Tk()
         except Exception as e:
             if WINDOWS:
@@ -974,8 +1071,11 @@ def pick_game_file(initial=None):
             raise ValueError(f'Could not open a file window here ({e}). Install zenity or kdialog.') from e
         root.withdraw()
         root.attributes('-topmost', True)
-        kinds = [('Savage Wind', 'savagewind.exe *.cmd *.bat'), ('All files', '*.*')] if WINDOWS else \
-            [('Savage Wind', 'savagewind *.AppImage'), ('All files', '*')]
+        kinds = (
+            [('Savage Wind', 'savagewind.exe *.cmd *.bat'), ('All files', '*.*')]
+            if WINDOWS
+            else [('Savage Wind', 'savagewind *.AppImage'), ('All files', '*')]
+        )
         try:
             chosen = filedialog.askopenfilename(parent=root, initialdir=start, title=title, filetypes=kinds)
         finally:
@@ -985,7 +1085,7 @@ def pick_game_file(initial=None):
 
 # ---------------------------------------------------------------- starting the game with the live map
 
-LAUNCHERS = ('.cmd', '.bat') if WINDOWS else ('.appimage',)   # (Linux releases are an AppImage)
+LAUNCHERS = ('.cmd', '.bat') if WINDOWS else ('.appimage',)  # (Linux releases are an AppImage)
 
 
 def game_file_ok(path):
@@ -1003,9 +1103,13 @@ def game_process_running():
     """Is a Savage Wind already running (with or without its control port)?"""
     try:
         if WINDOWS:
-            r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq savagewind.exe', '/NH', '/FO', 'CSV'],
-                               capture_output=True, text=True, timeout=5,
-                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            r = subprocess.run(
+                ['tasklist', '/FI', 'IMAGENAME eq savagewind.exe', '/NH', '/FO', 'CSV'],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+            )
             return 'savagewind.exe' in r.stdout.lower()
         r = subprocess.run(['pgrep', '-x', 'savagewind'], capture_output=True, timeout=5)
         return r.returncode == 0
@@ -1047,12 +1151,14 @@ class _NoBundleDllDirectory:
     def __enter__(self):
         if self.bundle:
             import ctypes
+
             ctypes.windll.kernel32.SetDllDirectoryW(None)
         return self
 
     def __exit__(self, *exc):
         if self.bundle:
             import ctypes
+
             ctypes.windll.kernel32.SetDllDirectoryW(self.bundle)
 
 
@@ -1061,6 +1167,7 @@ class Game:
     Link (see LiveGame) without a launcher script. Nothing in the game or its folder changes: the variable only
     lives in the environment of the process started here. The file started is the one the player picked in the
     file window, or savagewind.exe in the game folder; the page can only ask to start it, never say what."""
+
     lock = threading.Lock()
     proc = None
 
@@ -1081,8 +1188,12 @@ class Game:
         exe = cls.exe(state)
         with cls.lock:
             started = cls.proc is not None and cls.proc.poll() is None
-        return {'exe': str(exe) if exe else None, 'chosen': bool(state.cfg.get('game_exe')),
-                'started': started, 'port': state.live.port}
+        return {
+            'exe': str(exe) if exe else None,
+            'chosen': bool(state.cfg.get('game_exe')),
+            'started': started,
+            'port': state.live.port,
+        }
 
     @classmethod
     def choose(cls, state):
@@ -1090,8 +1201,14 @@ class Game:
         chosen = pick_game_file(str(exe.parent) if exe else (state.install or {}).get('path'))
         if chosen:
             if not game_file_ok(chosen):
-                raise ValueError(f'Pick {GAME_EXE}' + (' or a .cmd/.bat that starts it.' if WINDOWS
-                                                       else ' or its AppImage (made executable with chmod +x).'))
+                raise ValueError(
+                    f'Pick {GAME_EXE}'
+                    + (
+                        ' or a .cmd/.bat that starts it.'
+                        if WINDOWS
+                        else ' or its AppImage (made executable with chmod +x).'
+                    )
+                )
             with state.lock:
                 state.cfg['game_exe'] = str(Path(chosen))
                 save_config(state.cfg)
@@ -1104,24 +1221,40 @@ class Game:
             raise ValueError(f'{GAME_EXE} not found: choose it in Settings -> Live position.')
         with cls.lock:
             if (cls.proc is not None and cls.proc.poll() is None) or game_process_running():
-                raise ValueError('Savage Wind is already running. To follow Link live, close it and start it '
-                                 'here again.')
+                raise ValueError(
+                    'Savage Wind is already running. To follow Link live, close it and start it here again.'
+                )
             bundle = getattr(sys, '_MEIPASS', None)
             env = unbundled_env(os.environ, bundle)
             env['SAVAGEWIND_CONTROL'] = str(state.live.port)
             install = (state.install or {}).get('path')
             # a binary outside the data folder this map reads: point the game at that folder, as a launcher would
-            if exe.name.lower() in GAME_EXES and install and Path(install) != exe.parent \
-                    and 'SAVAGEWIND_DATA_ROOT' not in env:
+            if (
+                exe.name.lower() in GAME_EXES
+                and install
+                and Path(install) != exe.parent
+                and 'SAVAGEWIND_DATA_ROOT' not in env
+            ):
                 env['SAVAGEWIND_DATA_ROOT'] = install
             cmd = ['cmd.exe', '/c', str(exe)] if exe.suffix.lower() in LAUNCHERS else [str(exe)]
             # its own process (no console window for a .cmd): closing the map leaves the game running
-            kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS} if WINDOWS                 else {'start_new_session': True}
+            kw = (
+                {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS}
+                if WINDOWS
+                else {'start_new_session': True}
+            )
             print(f'Starting {exe} with SAVAGEWIND_CONTROL={state.live.port}')
             try:
                 with _NoBundleDllDirectory(bundle):
-                    cls.proc = subprocess.Popen(cmd, cwd=str(exe.parent), env=env, stdin=subprocess.DEVNULL,
-                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+                    cls.proc = subprocess.Popen(
+                        cmd,
+                        cwd=str(exe.parent),
+                        env=env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        **kw,
+                    )
             except OSError as e:
                 raise ValueError(f'Could not start {exe.name}: {e}') from e
         return cls.status(state)
@@ -1131,14 +1264,16 @@ class Game:
 
 # ---------------------------------------------------------------- new versions
 
+
 class Updates:
     """Is a newer release out? Asks GitHub for the latest release of this app when it starts and then every
     12 hours (Settings -> Updates turns it off). Only compares version numbers: nothing is downloaded or
     installed, and nothing about the player is sent; the page shows a notice with a link to the release."""
+
     REPO = 'phatnguyen-v1/botw-progress'
     EVERY = 12 * 3600
     lock = threading.Lock()
-    latest = None   # {'version', 'url', 'name'} of the latest release, once known
+    latest = None  # {'version', 'url', 'name'} of the latest release, once known
     error = None
     checked = 0.0
     timer = None
@@ -1160,25 +1295,32 @@ class Updates:
         store when Windows itself checks a site, so Python's own check of api.github.com can fail on a PC
         where that root was never needed before ('unable to get issuer certificate')."""
         import ssl
+
         try:
             import certifi
+
             return ssl.create_default_context(cafile=certifi.where())
         except ImportError:
             return ssl.create_default_context()
 
     @classmethod
     def check(cls):
-        req = urllib.request.Request(f'https://api.github.com/repos/{cls.REPO}/releases/latest', headers={
-            'Accept': 'application/vnd.github+json', 'User-Agent': f'{APP_ID}/{VERSION}'})
+        req = urllib.request.Request(
+            f'https://api.github.com/repos/{cls.REPO}/releases/latest',
+            headers={'Accept': 'application/vnd.github+json', 'User-Agent': f'{APP_ID}/{VERSION}'},
+        )
         try:
             with urllib.request.urlopen(req, timeout=10, context=cls.tls()) as r:
                 rel = json.loads(r.read().decode('utf-8'))
             tag = rel.get('tag_name') or ''
             with cls.lock:
-                cls.latest = {'version': tag.lstrip('vV'), 'url': rel.get('html_url') or
-                              f'https://github.com/{cls.REPO}/releases/latest', 'name': rel.get('name') or tag}
+                cls.latest = {
+                    'version': tag.lstrip('vV'),
+                    'url': rel.get('html_url') or f'https://github.com/{cls.REPO}/releases/latest',
+                    'name': rel.get('name') or tag,
+                }
                 cls.error = None
-        except Exception as e:   # offline, rate limited, GitHub down: try again next time
+        except Exception as e:  # offline, rate limited, GitHub down: try again next time
             with cls.lock:
                 cls.error = str(e)
         cls.checked = time.time()
@@ -1198,6 +1340,7 @@ class Updates:
                 cls.timer = threading.Timer(cls.EVERY, run)
                 cls.timer.daemon = True
                 cls.timer.start()
+
         threading.Thread(target=run, daemon=True).start()
 
     @classmethod
@@ -1205,8 +1348,13 @@ class Updates:
         with cls.lock:
             latest, error = cls.latest, cls.error
         cur, new = cls.parse(VERSION), latest and cls.parse(latest['version'])
-        return {'enabled': cls.enabled(state), 'current': VERSION, 'latest': latest, 'error': error,
-                'newer': bool(cls.enabled(state) and cur and new and new > cur)}
+        return {
+            'enabled': cls.enabled(state),
+            'current': VERSION,
+            'latest': latest,
+            'error': error,
+            'newer': bool(cls.enabled(state) and cur and new and new > cur),
+        }
 
     @classmethod
     def set_enabled(cls, state, on):
@@ -1244,7 +1392,11 @@ def make_handler(state, server_ref, remote=False):
                 self.send_error(404)
                 return
             data = path.read_bytes()
-            ctype = CONTENT_TYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
+            ctype = (
+                CONTENT_TYPES.get(path.suffix.lower())
+                or mimetypes.guess_type(path.name)[0]
+                or 'application/octet-stream'
+            )
             self.send_response(200)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(data)))
@@ -1259,13 +1411,19 @@ def make_handler(state, server_ref, remote=False):
             try:
                 if remote and not self.remote_get_allowed(p):
                     self.send_json({'error': 'not available on other devices'}, 403)
-                elif remote and p == '/api/setup':   # what a phone needs, without folder paths
-                    self.send_json({'version': VERSION, 'ready': state.ready(), 'remote': True,
-                                    'job': {'running': state.job['running']},
-                                    'lang': {'effective': state.effective_lang()}})
-                elif p == '/api/i18n':   # the page's own words, in the language of the game text
+                elif remote and p == '/api/setup':  # what a phone needs, without folder paths
+                    self.send_json(
+                        {
+                            'version': VERSION,
+                            'ready': state.ready(),
+                            'remote': True,
+                            'job': {'running': state.job['running']},
+                            'lang': {'effective': state.effective_lang()},
+                        }
+                    )
+                elif p == '/api/i18n':  # the page's own words, in the language of the game text
                     self.send_json(ui_strings(state.effective_lang()))
-                elif remote and p == '/api/prefs':   # a phone keeps its own view settings
+                elif remote and p == '/api/prefs':  # a phone keeps its own view settings
                     self.send_json({})
                 elif p == '/api/ping':
                     self.send_json({'app': APP_ID, 'version': VERSION, 'mode': Ui.mode, 'remote': remote})
@@ -1275,20 +1433,25 @@ def make_handler(state, server_ref, remote=False):
                     self.send_json(Updates.status(state))
                 elif p == '/api/prefs':
                     self.send_json(state.cfg.get('ui') or {})
-                elif p == '/api/window':   # mini map or normal (only in the app window)
+                elif p == '/api/window':  # mini map or normal (only in the app window)
                     self.send_json({'view': Ui.view, 'window': Ui.window is not None})
                 elif p == '/api/setup':
                     self.send_json(state.setup_status(with_candidates=q.get('scan', ['0'])[0] == '1'))
                 elif p in ('/api/slots', '/api/progress') and not state.ready():
                     self.send_json({'error': 'setup required', 'setup': True}, 409)
-                elif p == '/api/live':   # Link's position right now (Savage Wind's control port, `pos` only)
+                elif p == '/api/live':  # Link's position right now (Savage Wind's control port, `pos` only)
                     self.send_json(state.live.status())
-                elif p == '/api/game':   # which game the Play button starts (not for phones)
+                elif p == '/api/game':  # which game the Play button starts (not for phones)
                     self.send_json(Game.status(state))
                 elif p == '/api/slots':
-                    self.send_json({'save_dir': None if remote else str(state.save_dir), 'latest': state.latest_slot(),
-                                    'slots': state.slots(),
-                                    'job': state.job})
+                    self.send_json(
+                        {
+                            'save_dir': None if remote else str(state.save_dir),
+                            'latest': state.latest_slot(),
+                            'slots': state.slots(),
+                            'job': state.job,
+                        }
+                    )
                 elif p == '/api/progress':
                     slot = q.get('slot', [''])[0]
                     slot = state.latest_slot() if slot in ('', 'latest') else int(slot)
@@ -1309,7 +1472,7 @@ def make_handler(state, server_ref, remote=False):
                     else:
                         self.send_file(ASSETS / 'outfits.json')
                 elif p.startswith('/assets/'):
-                    self.send_file(ASSETS / p[len('/assets/'):], cache=True)
+                    self.send_file(ASSETS / p[len('/assets/') :], cache=True)
                 elif p in ('/', '/index.html'):
                     self.send_file(WEB / 'index.html')
                 else:
@@ -1320,12 +1483,19 @@ def make_handler(state, server_ref, remote=False):
         def remote_get_allowed(self, p):
             """Phones and other devices on the network only read: the page, the map data and the progress."""
             if p.startswith('/api/'):
-                return p in ('/api/ping', '/api/setup', '/api/slots', '/api/progress', '/api/prefs', '/api/i18n',
-                          '/api/live')
+                return p in (
+                    '/api/ping',
+                    '/api/setup',
+                    '/api/slots',
+                    '/api/progress',
+                    '/api/prefs',
+                    '/api/i18n',
+                    '/api/live',
+                )
             return True
 
         def do_POST(self):
-            if remote:   # other devices on the network can't change anything
+            if remote:  # other devices on the network can't change anything
                 self.send_json({'error': 'not available on other devices'}, 403)
                 return
             if self.headers.get(CSRF_HEADER) != '1':
@@ -1348,11 +1518,11 @@ def make_handler(state, server_ref, remote=False):
                 elif p == '/api/setup/apply':
                     info = state.start_setup(body.get('path', ''))
                     self.send_json({'ok': True, 'info': info})
-                elif p == '/api/game/choose':   # file window on this PC; the page never sends a path
+                elif p == '/api/game/choose':  # file window on this PC; the page never sends a path
                     self.send_json(Game.choose(state))
                 elif p == '/api/game/start':
                     self.send_json(Game.start(state))
-                elif p == '/api/teleport':   # Savage Wind's `goto` through its control port (this PC only)
+                elif p == '/api/teleport':  # Savage Wind's `goto` through its control port (this PC only)
                     self.send_json(state.live.teleport(body.get('x'), body.get('y'), body.get('z')))
                 elif p == '/api/quit':
                     self.send_json({'ok': True})
@@ -1391,9 +1561,10 @@ class Server(ThreadingHTTPServer):
 def lan_ip():
     """This PC's address on the local network (the one with the default route), or None."""
     import socket
+
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.connect(('10.255.255.255', 1))   # UDP: picks the outgoing interface, sends nothing
+        s.connect(('10.255.255.255', 1))  # UDP: picks the outgoing interface, sends nothing
         ip = s.getsockname()[0]
     except OSError:
         return None
@@ -1405,6 +1576,7 @@ def lan_ip():
 class Lan:
     """Optional, read-only copy of the page for phones and tablets on the same network (Settings ->
     Open on your phone). A second listener on the LAN address with a handler that only allows reading."""
+
     srv = None
     url = None
     port = None
@@ -1448,6 +1620,7 @@ class Lan:
         if cls.url:
             try:
                 import segno
+
                 st['qr'] = segno.make(cls.url, error='m').svg_inline(scale=5, border=2, dark='#000', light='#fff')
             except Exception:
                 traceback.print_exc()
@@ -1488,7 +1661,7 @@ def main():
     browse_host = 'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host
     srv = None
     for port in range(args.port, args.port + 10):
-        if already_running('127.0.0.1', port):   # second launch: bring the running app to the front
+        if already_running('127.0.0.1', port):  # second launch: bring the running app to the front
             print(f'Already running on {port}')
             if not args.no_browser:
                 focus_running(port, f'http://{browse_host}:{port}/')
@@ -1552,9 +1725,16 @@ def run_window(srv, url):
     thread.start()
     try:
         webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
-        Ui.window = webview.create_window('BotW Progress Map', url + '?app=1', width=1400, height=900,
-                                          min_size=Ui.MIN_SIZE, background_color='#14181d', text_select=True)
-        Ui.window.events.closing += Ui.save_mini   # closed while mini: keep its place for next time
+        Ui.window = webview.create_window(
+            'BotW Progress Map',
+            url + '?app=1',
+            width=1400,
+            height=900,
+            min_size=Ui.MIN_SIZE,
+            background_color='#14181d',
+            text_select=True,
+        )
+        Ui.window.events.closing += Ui.save_mini  # closed while mini: keep its place for next time
         Ui.window.events.shown += Ui.start_menu_guard
         Ui.mode = 'window'
         webview.start(gui='edgechromium' if WINDOWS else None, private_mode=False, storage_path=str(DATA / 'webview'))
@@ -1569,23 +1749,29 @@ def run_window(srv, url):
         except KeyboardInterrupt:
             pass
         return True
-    srv.shutdown()   # window closed
+    srv.shutdown()  # window closed
     return True
 
 
 def focus_running(port, url):
     try:
-        req = urllib.request.Request(f'http://127.0.0.1:{port}/api/focus', data=b'{}', method='POST',
-                                     headers={CSRF_HEADER: '1', 'Content-Type': 'application/json'})
+        req = urllib.request.Request(
+            f'http://127.0.0.1:{port}/api/focus',
+            data=b'{}',
+            method='POST',
+            headers={CSRF_HEADER: '1', 'Content-Type': 'application/json'},
+        )
         with urllib.request.urlopen(req, timeout=3) as r:
             json.loads(r.read())
     except (OSError, ValueError):
         webbrowser.open(url)
+
 
 def run():
     """The app's entry point: the botw-progress command, python -m botw_progress and the packaged app."""
     # The map tiles are drawn in worker processes (maptiles.build_tiles): in the packaged app those start the exe
     # again, and this makes them run the worker instead of a second app.
     import multiprocessing
+
     multiprocessing.freeze_support()
     main()

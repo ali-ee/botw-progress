@@ -4,37 +4,50 @@ Switch format (game 1.6 and later): u32 version, u32 0xFFFFFFFF, u32 1, then (u3
 end of the file, sorted by hash. The hash is the CRC32 of the flag name. Vectors, strings and arrays are
 several pairs with the same hash in a row (one u32 each).
 """
+
 import struct
 import zlib
 from pathlib import Path
 
 TABLE_START = 0x0C
-VERSIONS = {0x24E2: '1.0', 0x24EE: '1.1', 0x2588: '1.2', 0x29C0: '1.3', 0x2A46: '1.3.3', 0x2F8E: '1.4',
-            0x3EF8: '1.5', 0x3EF9: '1.5', 0x471A: '1.6', 0x471B: '1.6', 0x471E: '1.6', 0x4730: '1.6+'}
+VERSIONS = {
+    0x24E2: '1.0',
+    0x24EE: '1.1',
+    0x2588: '1.2',
+    0x29C0: '1.3',
+    0x2A46: '1.3.3',
+    0x2F8E: '1.4',
+    0x3EF8: '1.5',
+    0x3EF9: '1.5',
+    0x471A: '1.6',
+    0x471B: '1.6',
+    0x471E: '1.6',
+    0x4730: '1.6+',
+}
 
 # category key -> (map_data.json key, how it is completed)
 CATEGORIES = {
-    'korok':          ('koroks', 'nonzero'),
-    'shrine':         ('shrines', 'nonzero'),
-    'tower':          ('towers', 'nonzero'),
-    'divine_beast':   ('divine_beasts', 'nonzero'),
-    'location':       ('locations', 'nonzero'),
-    'great_fairy':    ('great_fairies', 'nonzero'),
-    'hinox':          ('hinoxes', 'nonzero'),
-    'talus':          ('taluses', 'nonzero'),
-    'molduga':        ('moldugas', 'nonzero'),
-    'lynel':          ('lynels', 'none'),     # not tracked: Lynels come back after a Blood Moon
-    'armor_chest':    ('armor_chests', 'nonzero'),
+    'korok': ('koroks', 'nonzero'),
+    'shrine': ('shrines', 'nonzero'),
+    'tower': ('towers', 'nonzero'),
+    'divine_beast': ('divine_beasts', 'nonzero'),
+    'location': ('locations', 'nonzero'),
+    'great_fairy': ('great_fairies', 'nonzero'),
+    'hinox': ('hinoxes', 'nonzero'),
+    'talus': ('taluses', 'nonzero'),
+    'molduga': ('moldugas', 'nonzero'),
+    'lynel': ('lynels', 'none'),  # not tracked: Lynels come back after a Blood Moon
+    'armor_chest': ('armor_chests', 'nonzero'),
     'treasure_chest': ('treasure_chests', 'nonzero'),
-    'tech_lab':       ('tech_labs', 'nonzero'),        # Location_<lab>: discovered
-    'horse_god':      ('horse_gods', 'none'),          # Malanya: a place to go, nothing to complete
-    'dragon':         ('dragons', 'none'),             # Farosh, Dinraal, Naydra: they fly every day
-    'memory':         ('memories', 'nonzero'),         # IsPlayed_Demo126_0 ... 138: the memory was recalled
-    'zora_monument':  ('zora_monuments', 'nonzero'),   # ZoraRelief_Check_NN: the monument was read
-    'stable':         ('stables', 'nonzero'),          # Location_<stable>: discovered
+    'tech_lab': ('tech_labs', 'nonzero'),  # Location_<lab>: discovered
+    'horse_god': ('horse_gods', 'none'),  # Malanya: a place to go, nothing to complete
+    'dragon': ('dragons', 'none'),  # Farosh, Dinraal, Naydra: they fly every day
+    'memory': ('memories', 'nonzero'),  # IsPlayed_Demo126_0 ... 138: the memory was recalled
+    'zora_monument': ('zora_monuments', 'nonzero'),  # ZoraRelief_Check_NN: the monument was read
+    'stable': ('stables', 'nonzero'),  # Location_<stable>: discovered
     # places to use, nothing to complete
     'goddess_statue': ('goddess_statues', 'none'),
-    'cooking_pot':    ('cooking_pots', 'none'),
+    'cooking_pot': ('cooking_pots', 'none'),
 }
 
 
@@ -46,7 +59,7 @@ def crc(name):
     return zlib.crc32(name.encode('utf-8'))
 
 
-PLAYTIME_HASH = crc('PlayReport_PlayTime')   # seconds
+PLAYTIME_HASH = crc('PlayReport_PlayTime')  # seconds
 SAVE_POS_HASH = crc('PlayerSavePos')
 SAVE_MAP_HASH = crc('PlayerSavePosMapName')
 SAVE_MAPTYPE_HASH = crc('PlayerSavePosMapType')
@@ -118,7 +131,7 @@ def parse_quests(table, quests):
         if steps and last == len(steps) - 1:
             out[q['id']] = ['done', steps[-1][0], None, None]
         elif last >= 0:
-            target = next((n for n, v in steps[last + 1:] if not v), None)
+            target = next((n for n, v in steps[last + 1 :] if not v), None)
             out[q['id']] = ['active', steps[last][0], None, target]
         elif q.get('ready') is None or _first(table, q['ready']):
             out[q['id']] = ['available', steps[0][0] if steps else 'Ready', True, None]
@@ -132,7 +145,7 @@ def porch(table):
     count for materials (durability for weapons, nothing much for armor)."""
     raw = table.get(crc('PorchItem')) or []
     blob = b''.join(struct.pack('<I', x) for x in raw)
-    names = [blob[i:i + 64].split(b'\0', 1)[0].decode('utf-8', 'replace') for i in range(0, len(blob), 64)]
+    names = [blob[i : i + 64].split(b'\0', 1)[0].decode('utf-8', 'replace') for i in range(0, len(blob), 64)]
     values = table.get(crc('PorchItem_Value1')) or []
     return [(n, values[i] if i < len(values) else 0) for i, n in enumerate(names) if n]
 
@@ -152,8 +165,10 @@ def parse_outfits(table, outfits):
     out = {}
     for s in outfits:
         for p in s['pieces']:
-            ever = max((i for i, lv in enumerate(p['levels']) if lv['flag'] is not None and _first(table, lv['flag'])),
-                       default=-1)
+            ever = max(
+                (i for i, lv in enumerate(p['levels']) if lv['flag'] is not None and _first(table, lv['flag'])),
+                default=-1,
+            )
             now = max((i for i, lv in enumerate(p['levels']) if lv['actor'] in carried), default=-1)
             out[p['id']] = [max(ever, now), now]
     return out, mats
@@ -174,8 +189,12 @@ def parse(path, map_data, quests=None, outfits=None):
                 flags.append(bool(_first(table, obj['completion_hash'])))
         done[cat] = flags
     # shrines found (their location discovered) but not finished
-    found = {'shrine': [bool(o.get('found_hash') is not None and _first(table, o['found_hash']))
-                        for o in map_data.get('shrines', [])]}
+    found = {
+        'shrine': [
+            bool(o.get('found_hash') is not None and _first(table, o['found_hash']))
+            for o in map_data.get('shrines', [])
+        ]
+    }
     result = {
         'version_id': struct.unpack_from('<I', buf, 0)[0],
         'playtime': _first(table, PLAYTIME_HASH) or 0,

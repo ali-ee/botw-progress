@@ -7,6 +7,7 @@ Sources:
   icons; `^s` ones are one-channel masks that the game colours in its layouts, so they are coloured here.
 - UI/PictureBook/<actor>.jpg: compendium pictures.
 """
+
 import io
 import json
 import time
@@ -53,7 +54,7 @@ def _fit(img, box):
         left, t, r, b = visible
         visible = (max(left - 2, 0), max(t - 2, 0), min(r + 2, img.width), min(b + 2, img.height))
     img = img.crop(visible or (0, 0, *img.size))
-    scale = box / max(img.size)   # up or down: some glyphs are only ~25 px in their texture
+    scale = box / max(img.size)  # up or down: some glyphs are only ~25 px in their texture
     img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
     out = Image.new('RGBA', (SIZE, SIZE))
     out.alpha_composite(img, ((SIZE - img.width) // 2, (SIZE - img.height) // 2))
@@ -106,7 +107,7 @@ def build(romfs, out=ASSETS / 'gameicons', log=print):
                     ui = gamefiles.sarc(boot['Layout/Common.sblarc'])['timg/__Combined.bntx']
                     ui_index = dict(maptiles.textures(ui))
                 img = _image(ui, ui_index[src])
-                if src.endswith('^t'):   # two channels (BC5): the shape is in green
+                if src.endswith('^t'):  # two channels (BC5): the shape is in green
                     img = Image.merge('RGBA', (*[Image.new('L', img.size, 255)] * 3, img.getchannel('G')))
                 if kind == 'mask':
                     img = _tint(img, colour)
@@ -118,13 +119,16 @@ def build(romfs, out=ASSETS / 'gameicons', log=print):
             continue
         img.save(out / f'{name}.png', optimize=True)
         written.append(name)
-    (out / 'meta.json').write_text(json.dumps({'version': VERSION, 'icons': written, 'built': int(time.time())}), encoding='utf-8')
+    (out / 'meta.json').write_text(
+        json.dumps({'version': VERSION, 'icons': written, 'built': int(time.time())}), encoding='utf-8'
+    )
     log(f'{len(written)} game icons -> {out}')
     return written
 
 
 if __name__ == '__main__':
     import argparse
+
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--extracted', required=True, help="Savage Wind's extracted folder")
     ap.add_argument('--out', default=str(ASSETS / 'gameicons'))

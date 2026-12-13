@@ -6,13 +6,14 @@ release with the changes from the commits, @semantic-release/exec's successCmd (
     python tools/release_notes.py 1.7.0
     python tools/release_notes.py 1.7.0 --append
 """
+
 import os
 import re
 import subprocess
 import sys
 
 DOWNLOADS = [
-    ('Windows', 'BotWProgressMap.exe', 'double-click it (the exe isn\'t code-signed: *More info* → *Run anyway*)'),
+    ('Windows', 'BotWProgressMap.exe', "double-click it (the exe isn't code-signed: *More info* → *Run anyway*)"),
     ('Linux, Steam Deck', 'BotWProgressMap-linux-x86_64', '`chmod +x` it and run it; the map opens in your browser'),
 ]
 
@@ -26,16 +27,21 @@ def repo_url():
     `origin` (running it by hand)."""
     repo = os.environ.get('GITHUB_REPOSITORY')
     if repo:
-        return f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}"
+        return f'{os.environ.get("GITHUB_SERVER_URL", "https://github.com")}/{repo}'
     try:
-        remote = subprocess.run(['git', 'remote', 'get-url', 'origin'], check=True, capture_output=True,
-                                text=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
+        remote = subprocess.run(
+            ['git', 'remote', 'get-url', 'origin'],
+            check=True,
+            capture_output=True,
+            text=True,
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+        ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         remote = ''
     m = REMOTE.match(remote)
     if not m:
         sys.exit('release_notes.py: no GITHUB_REPOSITORY and no usable git remote "origin"')
-    return f"https://{m['host']}/{m['path']}"
+    return f'https://{m["host"]}/{m["path"]}'
 
 
 def render(version):
@@ -45,8 +51,10 @@ def render(version):
         '',
         '| System | File | Then |',
         '| --- | --- | --- |',
-        *(f'| {system} | [`{name}`]({url}/releases/download/v{version}/{name}) | {then} |'
-          for system, name, then in DOWNLOADS),
+        *(
+            f'| {system} | [`{name}`]({url}/releases/download/v{version}/{name}) | {then} |'
+            for system, name, then in DOWNLOADS
+        ),
         '',
         'First time? You need Savage Wind set up with your game files (game 1.9.0). The app builds its map from them: '
         f'[Get started]({url}#get-started). Updating keeps your settings; the app rebuilds its data from your game '
@@ -72,12 +80,14 @@ def render(version):
 def append(version):
     """Add the block under the published release's notes (once: a second run changes nothing)."""
     tag, block = f'v{version}', render(version)
-    body = subprocess.run(['gh', 'release', 'view', tag, '--json', 'body', '-q', '.body'],
-                          check=True, capture_output=True, text=True).stdout
+    body = subprocess.run(
+        ['gh', 'release', 'view', tag, '--json', 'body', '-q', '.body'], check=True, capture_output=True, text=True
+    ).stdout
     if block.split('\n', 1)[0] in body:
         return
-    subprocess.run(['gh', 'release', 'edit', tag, '--notes-file', '-'], input=body.rstrip() + '\n\n' + block,
-                   check=True, text=True)
+    subprocess.run(
+        ['gh', 'release', 'edit', tag, '--notes-file', '-'], input=body.rstrip() + '\n\n' + block, check=True, text=True
+    )
 
 
 if __name__ == '__main__':

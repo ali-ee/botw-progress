@@ -3,6 +3,7 @@ workflow runs it).
 
     python tools/set_version.py 0.5.0
 """
+
 import re
 import sys
 from pathlib import Path

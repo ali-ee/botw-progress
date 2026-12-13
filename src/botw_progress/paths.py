@@ -3,6 +3,7 @@ web files in the package. As the packaged app: web files inside the
 bundle, data (assets, config, log) in %LOCALAPPDATA%\BotWProgressMap on Windows and in
 $XDG_DATA_HOME/BotWProgressMap (~/.local/share/BotWProgressMap) on Linux. Portable mode: a portable.txt
 next to the packaged app keeps the data in that folder instead (if it can be written to)."""
+
 import os
 import sys
 from pathlib import Path
@@ -10,17 +11,17 @@ from pathlib import Path
 APP_NAME = 'BotWProgressMap'
 VERSION = '0.4.1'
 FROZEN = getattr(sys, 'frozen', False)
-HERE = Path(__file__).resolve().parent   # src/botw_progress
-ROOT = HERE.parent.parent                 # the repository, running from source
+HERE = Path(__file__).resolve().parent  # src/botw_progress
+ROOT = HERE.parent.parent  # the repository, running from source
 BUNDLE = Path(getattr(sys, '_MEIPASS', HERE))
 WEB = BUNDLE / 'web'
 
 WINDOWS = os.name == 'nt'
-GAME_EXE = 'savagewind.exe' if WINDOWS else 'savagewind'   # Savage Wind's game binary in its folder
+GAME_EXE = 'savagewind.exe' if WINDOWS else 'savagewind'  # Savage Wind's game binary in its folder
 
 # Portable mode: portable.txt next to the packaged app keeps everything in the app's own folder.
 PORTABLE = False
-PORTABLE_NOTE = ''   # why portable.txt was ignored; logged at startup (the log isn't open yet here)
+PORTABLE_NOTE = ''  # why portable.txt was ignored; logged at startup (the log isn't open yet here)
 if FROZEN:
     _exe_dir = Path(sys.executable).resolve().parent
     if (_exe_dir / 'portable.txt').is_file():

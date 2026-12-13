@@ -6,6 +6,7 @@ Reads Quest/QuestProduct.sbquestpack (in Pack/TitleBG.pack: each quest's steps, 
 step and the places they point to) and the adventure log texts (QuestMsg/QL_<quest>.msbt), quest giver and
 region names from Pack/Bootup_<lang>.pack.
 """
+
 import argparse
 import json
 import re
@@ -50,10 +51,13 @@ def goal_finder(objs, static):
     for o in objs:
         f = (o.get('!Parameters') or {}).get('SaveFlag')
         t = o.get('Translate')
-        if f and t is not None and t[1] != 0:   # (logic parked at height 0, outside the world, is no place to go)
+        if f and t is not None and t[1] != 0:  # (logic parked at height 0, outside the world, is no place to go)
             setters.setdefault(f, []).append([round(t[0], 1), round(t[1], 1), round(t[2], 1)])
-    shrines = {m['MessageID']: [round(m['Translate'][k], 1) for k in ('X', 'Y', 'Z')]
-               for m in static.get('LocationMarker', []) if m.get('Icon') == 'Dungeon' and m.get('MessageID')}
+    shrines = {
+        m['MessageID']: [round(m['Translate'][k], 1) for k in ('X', 'Y', 'Z')]
+        for m in static.get('LocationMarker', [])
+        if m.get('Icon') == 'Dungeon' and m.get('MessageID')
+    }
 
     def find(flag):
         m = re.fullmatch(r'Open_(Dungeon\d+)', flag or '')
@@ -64,6 +68,7 @@ def goal_finder(objs, static):
             if all(abs(p[0] - q[0]) + abs(p[2] - q[2]) > GOAL_MERGE for q in out):
                 out.append(p)
         return out if len(out) <= MAX_GOAL_POINTS else []
+
     return find
 
 
@@ -92,7 +97,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         msg = text(f'QuestMsg/QL_{qid}')
         name = msg.get(f'QL_{qid}_Name')
         if not name or q.get('NotPostNote'):
-            continue   # not in the adventure log
+            continue  # not in the adventure log
         # a step's real goal when the game keeps it apart from the step (StepDependencyFlags: a flag that has to be
         # set before the step's own NextFlag can be, e.g. Misko's treasure found before reporting back)
         needs = {}
@@ -109,7 +114,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
                 'points': points(s),
             }
             goal = [p for f in needs.get(nf, ()) for p in find_goal(f)]
-            if not goal and not step['points']:   # no pin at all: where the game sets the step's own flag
+            if not goal and not step['points']:  # no pin at all: where the game sets the step's own flag
                 goal = find_goal(nf)
             # only a goal that is one place (not the quest's first step, Ready: that's where it starts), and not
             # where the step's own pin already is
@@ -122,24 +127,27 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         exact = 0 < len(spots) <= 3
         start = spots if exact else next((s['points'] for s in steps if s['points']), [])
         ready = f'{qid}_Ready'
-        quests.append({
-            'id': qid,
-            'name': name,
-            'category': CATEGORY.get(q.get('Type'), 'side_quest'),
-            'sort': i,
-            'giver': actors.get(f'{giver}_Name', '') if giver.startswith('Npc') else '',
-            'region': places.get(q.get('Location') or '', ''),
-            'ready': crc(ready) if ready in flags else None,
-            'start': {'points': start[:4], 'exact': exact},
-            'requires': None,
-            'steps': steps,
-        })
+        quests.append(
+            {
+                'id': qid,
+                'name': name,
+                'category': CATEGORY.get(q.get('Type'), 'side_quest'),
+                'sort': i,
+                'giver': actors.get(f'{giver}_Name', '') if giver.startswith('Npc') else '',
+                'region': places.get(q.get('Location') or '', ''),
+                'ready': crc(ready) if ready in flags else None,
+                'start': {'points': start[:4], 'exact': exact},
+                'requires': None,
+                'steps': steps,
+            }
+        )
     quests.sort(key=lambda x: (ORDER.get(x['category'], 9), x['sort']))
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix('.part')
-    tmp.write_text(json.dumps({'lang': lang, 'quests': quests}, ensure_ascii=False, separators=(',', ':')),
-                   encoding='utf-8')
+    tmp.write_text(
+        json.dumps({'lang': lang, 'quests': quests}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'
+    )
     tmp.replace(out)
     by = {}
     for x in quests:

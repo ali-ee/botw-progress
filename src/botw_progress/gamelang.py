@@ -4,6 +4,7 @@ Savage Wind's savagewind.ini has `text_language = auto` or one of the game's cod
 `auto` follows the system's display language. The map data and quests are built in that language unless the
 user picks another one in Settings.
 """
+
 import os
 import re
 from pathlib import Path
@@ -11,19 +12,65 @@ from pathlib import Path
 DEFAULT = 'USen'
 # game code -> name shown in Settings (in that language)
 LANGUAGES = {
-    'USen': 'English (US)', 'EUen': 'English (UK)', 'USfr': 'Français (Canada)', 'EUfr': 'Français',
-    'EUde': 'Deutsch', 'USes': 'Español (Latinoamérica)', 'EUes': 'Español (España)', 'EUit': 'Italiano',
-    'EUnl': 'Nederlands', 'USpt': 'Português (Brasil)', 'EUru': 'Русский', 'JPja': '日本語', 'KRko': '한국어',
-    'CNzh': '简体中文', 'TWzh': '繁體中文', 'THth': 'ไทย',
+    'USen': 'English (US)',
+    'EUen': 'English (UK)',
+    'USfr': 'Français (Canada)',
+    'EUfr': 'Français',
+    'EUde': 'Deutsch',
+    'USes': 'Español (Latinoamérica)',
+    'EUes': 'Español (España)',
+    'EUit': 'Italiano',
+    'EUnl': 'Nederlands',
+    'USpt': 'Português (Brasil)',
+    'EUru': 'Русский',
+    'JPja': '日本語',
+    'KRko': '한국어',
+    'CNzh': '简体中文',
+    'TWzh': '繁體中文',
+    'THth': 'ไทย',
 }
 # game code -> browser locale, for the page's own words, dates and numbers
 LOCALES = {
-    'USen': 'en-US', 'EUen': 'en-GB', 'USfr': 'fr-CA', 'EUfr': 'fr-FR', 'EUde': 'de-DE', 'USes': 'es-419',
-    'EUes': 'es-ES', 'EUit': 'it-IT', 'EUnl': 'nl-NL', 'USpt': 'pt-BR', 'EUru': 'ru-RU', 'JPja': 'ja-JP',
-    'KRko': 'ko-KR', 'CNzh': 'zh-CN', 'TWzh': 'zh-TW', 'THth': 'th-TH',
+    'USen': 'en-US',
+    'EUen': 'en-GB',
+    'USfr': 'fr-CA',
+    'EUfr': 'fr-FR',
+    'EUde': 'de-DE',
+    'USes': 'es-419',
+    'EUes': 'es-ES',
+    'EUit': 'it-IT',
+    'EUnl': 'nl-NL',
+    'USpt': 'pt-BR',
+    'EUru': 'ru-RU',
+    'JPja': 'ja-JP',
+    'KRko': 'ko-KR',
+    'CNzh': 'zh-CN',
+    'TWzh': 'zh-TW',
+    'THth': 'th-TH',
 }
-_LATAM_ES = {'419', 'MX', 'US', 'AR', 'CL', 'CO', 'PE', 'VE', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI',
-             'CR', 'PR', 'PA', 'UY'}
+_LATAM_ES = {
+    '419',
+    'MX',
+    'US',
+    'AR',
+    'CL',
+    'CO',
+    'PE',
+    'VE',
+    'EC',
+    'GT',
+    'CU',
+    'BO',
+    'DO',
+    'HN',
+    'PY',
+    'SV',
+    'NI',
+    'CR',
+    'PR',
+    'PA',
+    'UY',
+}
 
 
 def from_locale(tag):
@@ -55,6 +102,7 @@ def system_locale():
     if os.name == 'nt':
         try:
             import ctypes
+
             buf = ctypes.create_unicode_buffer(85)
             lcid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
             if ctypes.windll.kernel32.LCIDToLocaleName(lcid, buf, 85, 0):

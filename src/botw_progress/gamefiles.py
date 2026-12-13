@@ -4,6 +4,7 @@ Savage Wind keeps the game's romfs extracted as plain files in <data folder>/ext
 in extracted/aoc1 (and aoc2). Files with a `.s` extension (.sbyml, .smubin, .ssarc, .sbmaptex, ...) are Yaz0
 compressed. `.pack` files are SARC archives whose contents may be Yaz0 compressed again.
 """
+
 import struct
 from pathlib import Path
 
@@ -18,8 +19,8 @@ def yaz0(data):
     while dst < size and src < n:
         code = data[src]
         src += 1
-        if code == 0xFF and src + 8 <= n and dst + 8 <= size:   # 8 literal bytes
-            out[dst:dst + 8] = data[src:src + 8]
+        if code == 0xFF and src + 8 <= n and dst + 8 <= size:  # 8 literal bytes
+            out[dst : dst + 8] = data[src : src + 8]
             src += 8
             dst += 8
             continue
@@ -42,10 +43,10 @@ def yaz0(data):
                 length += 2
             start = dst - back
             if back >= length:
-                out[dst:dst + length] = out[start:start + length]
-            else:   # overlapping copy: repeat the pattern
+                out[dst : dst + length] = out[start : start + length]
+            else:  # overlapping copy: repeat the pattern
                 chunk = out[start:dst]
-                out[dst:dst + length] = (chunk * (length // back + 1))[:length]
+                out[dst : dst + length] = (chunk * (length // back + 1))[:length]
             dst += length
     return bytes(out)
 
@@ -103,10 +104,10 @@ def sarc(data):
     for _hash, attr, start, end in nodes:
         if attr & 0x01000000:
             name_off = (attr & 0xFFFF) * 4
-            name = data[names_start + name_off:data.index(b'\0', names_start + name_off)].decode('utf-8')
+            name = data[names_start + name_off : data.index(b'\0', names_start + name_off)].decode('utf-8')
         else:
             name = f'{_hash:08x}'
-        out[name] = data[data_start + start:data_start + end]
+        out[name] = data[data_start + start : data_start + end]
     return out
 
 
@@ -115,7 +116,7 @@ def _clean_msbt_text(raw):
     out = []
     i = 0
     n = len(raw) // 2
-    chars = struct.unpack(f'<{n}H', raw[:n * 2])
+    chars = struct.unpack(f'<{n}H', raw[: n * 2])
     while i < n:
         c = chars[i]
         if c == 0:
@@ -141,7 +142,7 @@ def msbt(data):
     off = 0x20
     labels, texts = {}, []
     for _ in range(sections):
-        magic = data[off:off + 4]
+        magic = data[off : off + 4]
         size = struct.unpack_from(e + 'I', data, off + 4)[0]
         body = off + 16
         if magic == b'LBL1':
@@ -151,14 +152,14 @@ def msbt(data):
                 p = body + loff
                 for _ in range(cnt):
                     ln = data[p]
-                    name = data[p + 1:p + 1 + ln].decode('utf-8')
+                    name = data[p + 1 : p + 1 + ln].decode('utf-8')
                     idx = struct.unpack_from(e + 'I', data, p + 1 + ln)[0]
                     labels[name] = idx
                     p += 1 + ln + 4
         elif magic == b'TXT2':
             cnt = struct.unpack_from(e + 'I', data, body)[0]
             offs = [struct.unpack_from(e + 'I', data, body + 4 + i * 4)[0] for i in range(cnt)] + [size]
-            texts = [_clean_msbt_text(data[body + offs[i]:body + offs[i + 1]]) for i in range(cnt)]
+            texts = [_clean_msbt_text(data[body + offs[i] : body + offs[i + 1]]) for i in range(cnt)]
         off = body + size
         off = (off + 15) & ~15
     return {name: texts[idx] for name, idx in labels.items() if idx < len(texts)}
@@ -183,7 +184,7 @@ def aamp(data):
         if t == 17:
             return struct.unpack_from('<I', data, off)[0]
         if t in (7, 8, 15, 20):
-            return data[off:data.index(b'\0', off)].decode('utf-8', 'replace')
+            return data[off : data.index(b'\0', off)].decode('utf-8', 'replace')
         return None
 
     def plist(off):
@@ -214,9 +215,9 @@ def byml(data):
     def strtab(off):
         if not off:
             return []
-        cnt = int.from_bytes(data[off + 1:off + 4], order)
+        cnt = int.from_bytes(data[off + 1 : off + 4], order)
         offs = struct.unpack_from(e + f'{cnt}I', data, off + 4)
-        return [data[off + o:data.index(b'\0', off + o)].decode('utf-8') for o in offs]
+        return [data[off + o : data.index(b'\0', off + o)].decode('utf-8') for o in offs]
 
     keys, strings = strtab(key_off), strtab(str_off)
 
@@ -241,16 +242,16 @@ def byml(data):
 
     def node(off):
         t = data[off]
-        cnt = int.from_bytes(data[off + 1:off + 4], order)
+        cnt = int.from_bytes(data[off + 1 : off + 4], order)
         if t == 0xC0:
-            types = data[off + 4:off + 4 + cnt]
+            types = data[off + 4 : off + 4 + cnt]
             vals = off + 4 + ((cnt + 3) & ~3)
             return [value(types[i], u32.unpack_from(data, vals + i * 4)[0]) for i in range(cnt)]
         if t == 0xC1:
             out = {}
             for i in range(cnt):
                 p = off + 4 + i * 8
-                k = int.from_bytes(data[p:p + 3], order)
+                k = int.from_bytes(data[p : p + 3], order)
                 out[keys[k]] = value(data[p + 3], u32.unpack_from(data, p + 4)[0])
             return out
         raise ValueError(f'unsupported BYML node 0x{t:02x}')

@@ -1,13 +1,16 @@
 """Generate the app's own map icons (src/botw_progress/web/icons/*.svg). Drawn for this project; no game art.
 
-    python tools/make_icons.py
+python tools/make_icons.py
 """
+
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / 'src' / 'botw_progress' / 'web' / 'icons'
 
 # name: (badge color, glyph SVG in a 32x32 box, glyph color)
 W = '#fff8e6'
+# One icon a line: the formatter leaves this table alone.
+# fmt: off
 ICONS = {
     'korok': ('#c98a2b', '<path d="M16 6c6 4 8 10 3 18-1 1-2 2-3 2s-2-1-3-2C8 16 10 10 16 6z"/><path d="M16 9v15" stroke="#7a4f12" stroke-width="1.6" fill="none"/>', W),
     'shrine': ('#d9822b', '<path d="M8 24V14a8 8 0 0 1 16 0v10z"/><rect x="6.5" y="23.5" width="19" height="3" rx="1"/><path d="M12.5 23.5v-9a3.5 3.5 0 0 1 7 0v9z" fill="#6b3a0c"/><circle cx="16" cy="17.5" r="2" fill="#ffd28a"/>', W),
@@ -38,12 +41,15 @@ ICONS = {
     # Link's last saved position
     'player': ('#e0a400', '<path d="M16 5l8 20-8-5-8 5z"/>', W),
 }
+# fmt: on
 
 
 def svg(color, glyph, glyph_color):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
-            f'<circle cx="16" cy="16" r="15" fill="{color}" stroke="#141414" stroke-width="1.5"/>'
-            f'<g fill="{glyph_color}" stroke="{glyph_color}" stroke-width="0">{glyph}</g></svg>\n')
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        f'<circle cx="16" cy="16" r="15" fill="{color}" stroke="#141414" stroke-width="1.5"/>'
+        f'<g fill="{glyph_color}" stroke="{glyph_color}" stroke-width="0">{glyph}</g></svg>\n'
+    )
 
 
 def main():

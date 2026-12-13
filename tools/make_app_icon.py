@@ -1,6 +1,7 @@
 """Draws the app icon (this project's own artwork): a folded map with a dotted trail ending at a pin.
 Writes src/botw_progress/web/app-icon.png (256 px, window / browser tab) and app.ico (16-256 px, the exe).
 Run: python tools/make_app_icon.py"""
+
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -8,7 +9,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 S = 1024  # drawn large, then scaled down for smooth edges
 
-BG, BORDER = (26, 32, 38), (240, 170, 70)   # Sheikah orange (the TotK app uses teal)
+BG, BORDER = (26, 32, 38), (240, 170, 70)  # Sheikah orange (the TotK app uses teal)
 PAPER = [(236, 222, 180), (214, 196, 148), (236, 222, 180), (214, 196, 148)]
 INK, TRAIL = (120, 86, 48), (176, 70, 52)
 GOLD, GOLD_DARK = (238, 192, 84), (120, 82, 20)
@@ -26,10 +27,13 @@ def draw():
     for i in range(4):
         dy0 = 0 if i % 2 == 0 else fold
         dy1 = fold if i % 2 == 0 else 0
-        d.polygon([(xs[i], top + dy0), (xs[i + 1], top + dy1), (xs[i + 1], bottom + dy1), (xs[i], bottom + dy0)],
-                  fill=PAPER[i])
-    outline = [(xs[i], top + (0 if i % 2 == 0 else fold)) for i in range(5)] + \
-              [(xs[i], bottom + (0 if i % 2 == 0 else fold)) for i in range(4, -1, -1)]
+        d.polygon(
+            [(xs[i], top + dy0), (xs[i + 1], top + dy1), (xs[i + 1], bottom + dy1), (xs[i], bottom + dy0)],
+            fill=PAPER[i],
+        )
+    outline = [(xs[i], top + (0 if i % 2 == 0 else fold)) for i in range(5)] + [
+        (xs[i], bottom + (0 if i % 2 == 0 else fold)) for i in range(4, -1, -1)
+    ]
     d.line([*outline, outline[0]], fill=INK, width=14, joint='curve')
 
     # contour hints

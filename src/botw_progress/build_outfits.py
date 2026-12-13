@@ -11,6 +11,7 @@ and effect, and where to get it, all from the game files:
 What the files don't say (quest gifts, amiibo) comes from a short hand-written list (HINTS).
 The save has an IsGet_<actor> flag per piece and level, and the inventory (PorchItem) with counts.
 """
+
 import argparse
 import json
 import re
@@ -24,7 +25,7 @@ from .build_mapdata import Text, crc, game_flags, messages, placed_actors, stati
 from .paths import ASSETS
 
 OUT = ASSETS / 'outfits.json'
-ICON_SIZE = 96   # px; shown at 40-48 css px in the list
+ICON_SIZE = 96  # px; shown at 40-48 css px in the list
 SLOTS = {'ArmorHead': 'head', 'ArmorUpper': 'body', 'ArmorLower': 'legs'}
 # the four Great Fairies' upgrade shops: Npc_DressFairy_<n> upgrades to ★n+1 (and needs n+1 fairies restored)
 FAIRY_SHOPS = {f'Npc_DressFairy_0{i}' for i in range(4)}
@@ -33,48 +34,107 @@ TOWN_ICONS = {'Village', 'Hatago', 'Labo', 'CheckPoint'}
 
 # set names (the game has no text for them), by seriesArmorSeriesType
 SETS = {
-    'Old': 'Old clothes', 'Hero': "Champion's Tunic", 'Hylia': 'Hylian set', 'HyliaArmor': "Soldier's set",
-    'Amber': 'Gerudo jewelry', 'Ruby': 'Gerudo jewelry', 'Sapphire': 'Gerudo jewelry', 'Topaz': 'Gerudo jewelry',
-    'Opal': 'Gerudo jewelry', 'Dia': 'Gerudo jewelry', 'Winter': 'Warm Doublet', 'Rito': 'Snowquill set',
-    'Gerudo': 'Desert Voe set', 'GerudoCloth': 'Gerudo set', 'Rubber': 'Rubber set', 'Goron': 'Flamebreaker set',
-    'Zora': 'Zora set', 'Sheikah': 'Stealth set', 'SheikMask': "Sheik's Mask", 'Thunder': 'Thunder Helm',
-    'Climb': 'Climbing set', 'Power': 'Barbarian set', 'AmiiboMajorasMask': 'Fierce Deity set',
-    'Stalfos': 'Radiant set', 'Ancient': 'Ancient set', 'Desert': 'Boots', 'Snow': 'Boots',
-    'Bokoblin': 'Monster masks', 'Moriblin': 'Monster masks', 'Lizalfos': 'Monster masks', 'Lynel': 'Monster masks',
-    'Black': 'Dark set', 'AmiiboOcarinaOfTime': 'Set of Time', 'AmiiboWindWaker': 'Set of the Wind',
-    'AmiiboTwilightPrincess': 'Set of Twilight', 'AmiiboSkywardSword': 'Set of the Sky',
-    'AmiiboFirstHero': 'Set of the Hero', 'Korok': 'Set of the Wild', 'Majora': "Majora's Mask",
-    'Tingle': "Tingle's set", 'Midna': "Midna's Helmet", 'Phantom': 'Phantom set',
-    'WindWaker': 'Island Lobster Shirt', 'Ravio': "Ravio's Hood", 'Zant': "Zant's Helmet",
-    'RoyalGuard': 'Royal Guard set', 'PhantomGanon': 'Phantom Ganon set', 'Collaboration': 'Salvager set',
+    'Old': 'Old clothes',
+    'Hero': "Champion's Tunic",
+    'Hylia': 'Hylian set',
+    'HyliaArmor': "Soldier's set",
+    'Amber': 'Gerudo jewelry',
+    'Ruby': 'Gerudo jewelry',
+    'Sapphire': 'Gerudo jewelry',
+    'Topaz': 'Gerudo jewelry',
+    'Opal': 'Gerudo jewelry',
+    'Dia': 'Gerudo jewelry',
+    'Winter': 'Warm Doublet',
+    'Rito': 'Snowquill set',
+    'Gerudo': 'Desert Voe set',
+    'GerudoCloth': 'Gerudo set',
+    'Rubber': 'Rubber set',
+    'Goron': 'Flamebreaker set',
+    'Zora': 'Zora set',
+    'Sheikah': 'Stealth set',
+    'SheikMask': "Sheik's Mask",
+    'Thunder': 'Thunder Helm',
+    'Climb': 'Climbing set',
+    'Power': 'Barbarian set',
+    'AmiiboMajorasMask': 'Fierce Deity set',
+    'Stalfos': 'Radiant set',
+    'Ancient': 'Ancient set',
+    'Desert': 'Boots',
+    'Snow': 'Boots',
+    'Bokoblin': 'Monster masks',
+    'Moriblin': 'Monster masks',
+    'Lizalfos': 'Monster masks',
+    'Lynel': 'Monster masks',
+    'Black': 'Dark set',
+    'AmiiboOcarinaOfTime': 'Set of Time',
+    'AmiiboWindWaker': 'Set of the Wind',
+    'AmiiboTwilightPrincess': 'Set of Twilight',
+    'AmiiboSkywardSword': 'Set of the Sky',
+    'AmiiboFirstHero': 'Set of the Hero',
+    'Korok': 'Set of the Wild',
+    'Majora': "Majora's Mask",
+    'Tingle': "Tingle's set",
+    'Midna': "Midna's Helmet",
+    'Phantom': 'Phantom set',
+    'WindWaker': 'Island Lobster Shirt',
+    'Ravio': "Ravio's Hood",
+    'Zant': "Zant's Helmet",
+    'RoyalGuard': 'Royal Guard set',
+    'PhantomGanon': 'Phantom Ganon set',
+    'Collaboration': 'Salvager set',
 }
 DIVINE_HELMS = {'Armor_181_Head', 'Armor_182_Head', 'Armor_183_Head', 'Armor_184_Head'}
 EFFECTS = {
-    'ResistCold': 'Cold resistance', 'ResistHot': 'Heat resistance', 'ResistElectric': 'Shock resistance',
-    'ResistBurn': 'Flame guard', 'SwimSpeed': 'Swim speed up', 'Quietness': 'Stealth up',
-    'ResistLightning': 'Lightning proof', 'ClimbSpeed': 'Climb speed up', 'AttackUp': 'Attack up',
-    'ResistAncient': 'Guardian resist up', 'SandMove': 'Sand speed up', 'SnowMove': 'Snow speed up',
-    'ResistFreeze': 'Unfreezable', 'BeamPowerUp': 'Master Sword beam up', 'WakeWind': 'Wind (Island Lobster)',
+    'ResistCold': 'Cold resistance',
+    'ResistHot': 'Heat resistance',
+    'ResistElectric': 'Shock resistance',
+    'ResistBurn': 'Flame guard',
+    'SwimSpeed': 'Swim speed up',
+    'Quietness': 'Stealth up',
+    'ResistLightning': 'Lightning proof',
+    'ClimbSpeed': 'Climb speed up',
+    'AttackUp': 'Attack up',
+    'ResistAncient': 'Guardian resist up',
+    'SandMove': 'Sand speed up',
+    'SnowMove': 'Snow speed up',
+    'ResistFreeze': 'Unfreezable',
+    'BeamPowerUp': 'Master Sword beam up',
+    'WakeWind': 'Wind (Island Lobster)',
 }
 AMIIBO = {
-    'AmiiboOcarinaOfTime': 'Link (Ocarina of Time)', 'AmiiboWindWaker': 'Toon Link (The Wind Waker)',
-    'AmiiboTwilightPrincess': 'Link (Twilight Princess)', 'AmiiboSkywardSword': 'Link (Skyward Sword)',
-    'AmiiboFirstHero': '8-bit Link', 'AmiiboMajorasMask': "Link (Majora's Mask)",
+    'AmiiboOcarinaOfTime': 'Link (Ocarina of Time)',
+    'AmiiboWindWaker': 'Toon Link (The Wind Waker)',
+    'AmiiboTwilightPrincess': 'Link (Twilight Princess)',
+    'AmiiboSkywardSword': 'Link (Skyward Sword)',
+    'AmiiboFirstHero': '8-bit Link',
+    'AmiiboMajorasMask': "Link (Majora's Mask)",
 }
 # How to get what the shop lists and chests don't cover. `place`: a location marker (MessageID) to show on the map.
 HINTS = {
-    'Armor_116_Upper': ("Impa in Kakariko Village gives it to you during the main quest Captured Memories.", 'Kakariko'),
+    'Armor_116_Upper': (
+        'Impa in Kakariko Village gives it to you during the main quest Captured Memories.',
+        'Kakariko',
+    ),
     'Armor_006_Upper': ("A gift in Zora's Domain during the main quest Divine Beast Vah Ruta.", 'WhiteZora'),
-    'Armor_115_Head': ("Taken back from the Yiga Clan Hideout in the main quest The Thunder Helm; Riju lets you "
-                       "keep it once Divine Beast Vah Naboris is freed.", 'Assassin'),
-    'Armor_053_Head': ("Vilia at Kara Kara Bazaar sells the whole set (you need it to get into Gerudo Town).", 'Oasis'),
-    'Armor_053_Upper': ("Vilia at Kara Kara Bazaar sells the whole set (you need it to get into Gerudo Town).", 'Oasis'),
-    'Armor_053_Lower': ("Vilia at Kara Kara Bazaar sells the whole set (you need it to get into Gerudo Town).", 'Oasis'),
+    'Armor_115_Head': (
+        'Taken back from the Yiga Clan Hideout in the main quest The Thunder Helm; Riju lets you '
+        'keep it once Divine Beast Vah Naboris is freed.',
+        'Assassin',
+    ),
+    'Armor_053_Head': ('Vilia at Kara Kara Bazaar sells the whole set (you need it to get into Gerudo Town).', 'Oasis'),
+    'Armor_053_Upper': (
+        'Vilia at Kara Kara Bazaar sells the whole set (you need it to get into Gerudo Town).',
+        'Oasis',
+    ),
+    'Armor_053_Lower': (
+        'Vilia at Kara Kara Bazaar sells the whole set (you need it to get into Gerudo Town).',
+        'Oasis',
+    ),
     'Armor_005_Head': ("The chest appears at the Forgotten Temple once you've completed every shrine.", None),
     'Armor_005_Upper': ("The chest appears at the Forgotten Temple once you've completed every shrine.", None),
     'Armor_005_Lower': ("The chest appears at the Forgotten Temple once you've completed every shrine.", None),
 }
-DLC1 = "The Master Trials (DLC pack 1): its EX quest in the Adventure Log leads to the chest."
+DLC1 = 'The Master Trials (DLC pack 1): its EX quest in the Adventure Log leads to the chest.'
 DLC2_HELM = "The Champions' Ballad (DLC pack 2): reward for that Divine Beast's Champion song quest."
 
 
@@ -103,6 +163,7 @@ def write_icons(rf, pieces, out_dir, log):
     from PIL import Image
 
     from . import maptiles
+
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     n = 0
@@ -113,17 +174,17 @@ def write_icons(rf, pieces, out_dir, log):
                 continue
             try:
                 data = rf.read(rel)
-                bntx = data[data.find(b'BNTX'):]
+                bntx = data[data.find(b'BNTX') :]
                 w, h, bgra, _ = maptiles.decode_texture(bntx, maptiles.textures(bntx)[0][1])
                 img = Image.frombytes('RGBA', (w, h), bgra, 'raw', 'BGRA')
                 img.thumbnail((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
                 buf = io.BytesIO()
                 img.save(buf, 'WEBP', quality=88, method=6)
-                (out_dir / f"{p['id']}.webp").write_bytes(buf.getvalue())
+                (out_dir / f'{p["id"]}.webp').write_bytes(buf.getvalue())
                 p['icon'] = True
                 n += 1
                 break
-            except Exception as e:   # the list still works without the picture
+            except Exception as e:  # the list still works without the picture
                 log(f'outfits: no icon for {actor}: {type(e).__name__}: {e}')
     log(f'outfits: {n} icons -> {out_dir}')
 
@@ -136,7 +197,7 @@ def shop_lists(rf, log):
         packs += sorted((a / 'Actor' / 'Pack').glob('Npc_*.sbactorpack'))
     seen = set()
     for p in packs:
-        actor = p.name[:-len('.sbactorpack')]
+        actor = p.name[: -len('.sbactorpack')]
         if actor.lower() in seen:
             continue
         seen.add(actor.lower())
@@ -156,7 +217,9 @@ def shop_lists(rf, log):
             for i in range(1, (o.get(crc('ColumnNum')) or 0) + 1):
                 item = o.get(crc(f'ItemName{i:03d}'))
                 if isinstance(item, str) and item.startswith('Armor_'):
-                    items.append((item, bool(o.get(crc(f'ItemLookGetFlg{i:03d}'))), o.get(crc(f'ItemAdjustPrice{i:03d}')) or 0))
+                    items.append(
+                        (item, bool(o.get(crc(f'ItemLookGetFlg{i:03d}'))), o.get(crc(f'ItemAdjustPrice{i:03d}')) or 0)
+                    )
         if items:
             out[actor] = items
     log(f'outfits: {len(out)} shops sell armor')
@@ -170,7 +233,7 @@ def shrine_chests(rf):
         packs |= {f'Pack/{p.name}' for p in (a / 'Pack').glob('Dungeon*.pack')}
     out = []
     for rel in sorted(packs):
-        did = rel.rsplit('/', 1)[1][:-len('.pack')]
+        did = rel.rsplit('/', 1)[1][: -len('.pack')]
         for n, data in rf.pack(rel).items():
             if n.endswith(('_Static.smubin', '_Dynamic.smubin')):
                 for o in gamefiles.byml(data).get('Objs', []):
@@ -214,7 +277,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         def d2(m):
             return (m[2][0] - pt[0]) ** 2 + (m[2][2] - pt[2]) ** 2
 
-        towns = [m for m in markers if m[3] and d2(m) < 350 ** 2]
+        towns = [m for m in markers if m[3] and d2(m) < 350**2]
         best = min(towns or markers, key=d2, default=None)
         return best[1] if best else ''
 
@@ -225,7 +288,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         a = armor[base]
         nm = name(base)
         if base in upgraded or f'IsGet_{base}' not in flags or not nm or nm in seen_names:
-            continue   # an upgrade, a hood-down variant, an unused test piece, or a second copy of a name
+            continue  # an upgrade, a hood-down variant, an unused test piece, or a second copy of a name
         seen_names.add(nm)
         chain = [base]
         while armor.get(chain[-1], {}).get('armorNextRankName') in armor and len(chain) < 6:
@@ -239,16 +302,24 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
                     item = b.get(f'normal0ItemName{j:02d}')
                     if item and not item.startswith('Armor_'):
                         mats.append([item, name(item) or item, b.get(f'normal0ItemNum{j:02d}', 1)])
-            levels.append({'actor': act, 'flag': crc(f'IsGet_{act}') if f'IsGet_{act}' in flags else None,
-                           'mats': mats})
+            levels.append(
+                {'actor': act, 'flag': crc(f'IsGet_{act}') if f'IsGet_{act}' in flags else None, 'mats': mats}
+            )
         series = a.get('seriesArmorSeriesType') or ''
         set_name = 'Divine Helms' if base in DIVINE_HELMS else SETS.get(series) or nm
         piece = {
-            'id': base, 'name': nm, 'slot': SLOTS[a['profile']], 'set': set_name, 'series': series,
-            'sort': a.get('sortKey', 0), 'effect': effect_label(a.get('armorEffectEffectType')),
+            'id': base,
+            'name': nm,
+            'slot': SLOTS[a['profile']],
+            'set': set_name,
+            'series': series,
+            'sort': a.get('sortKey', 0),
+            'effect': effect_label(a.get('armorEffectEffectType')),
             'bonus': bool(a.get('seriesArmorEnableCompBonus')),
             'price': a['itemBuyingPrice'] if a.get('itemBuyingPrice', -1) > 0 else None,
-            'levels': levels, 'sources': [], 'iconActor': a.get('itemUseIconActorName') or base,
+            'levels': levels,
+            'sources': [],
+            'iconActor': a.get('itemUseIconActorName') or base,
         }
         pieces.append(piece)
         for act in chain:
@@ -279,8 +350,17 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         pts = points or npc_at.get(actor.lower(), [])[:8]
         price = (armor.get(item, {}).get('itemBuyingPrice') or 0) + (adjust or 0)
         where = list(dict.fromkeys(place(p) for p in pts))
-        add(item, {'type': 'shop', 'who': who, 'place': ' · '.join(w for w in where if w), 'points': pts,
-                   'price': price if price > 0 else None, 'rebuy': rebuy})
+        add(
+            item,
+            {
+                'type': 'shop',
+                'who': who,
+                'place': ' · '.join(w for w in where if w),
+                'points': pts,
+                'price': price if price > 0 else None,
+                'rebuy': rebuy,
+            },
+        )
 
     for actor, items in shop_lists(rf, log).items():
         if actor in FAIRY_SHOPS:
@@ -293,10 +373,20 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         if not o['UnitConfigName'].startswith('Mannequin_'):
             continue
         item = (o.get('!Parameters') or {}).get('EquipArmorName1')
-        keeper = next((by_hash.get(link.get('DestUnitHashId')) for link in o.get('LinksToObj') or []
-                       if link.get('DefinitionName') == 'ForSale'), None)
+        keeper = next(
+            (
+                by_hash.get(link.get('DestUnitHashId'))
+                for link in o.get('LinksToObj') or []
+                if link.get('DefinitionName') == 'ForSale'
+            ),
+            None,
+        )
         if item and keeper:
-            shop(keeper['UnitConfigName'], item, points=npc_at.get(keeper['UnitConfigName'].lower(), [])[:3] or [p3(o['Translate'])])
+            shop(
+                keeper['UnitConfigName'],
+                item,
+                points=npc_at.get(keeper['UnitConfigName'].lower(), [])[:3] or [p3(o['Translate'])],
+            )
 
     # ---- treasure chests: on the map (DLC ones included) and inside shrines
     for o in objs:
@@ -313,8 +403,14 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         hint = HINTS.get(p['id'])
         if hint:
             pt = marker_pos.get(hint[1]) if hint[1] else None
-            p['sources'].append({'type': 'hint', 'text': hint[0], 'place': places.get(hint[1], '') if hint[1] else '',
-                                 'points': [pt] if pt else []})
+            p['sources'].append(
+                {
+                    'type': 'hint',
+                    'text': hint[0],
+                    'place': places.get(hint[1], '') if hint[1] else '',
+                    'points': [pt] if pt else [],
+                }
+            )
         elif p['series'] in AMIIBO:
             p['sources'].append({'type': 'amiibo', 'text': AMIIBO[p['series']]})
         elif p['id'] in DIVINE_HELMS:
@@ -322,8 +418,11 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         elif re.match(r'Armor_1(7\d|80|85)_', p['id']) and any(s['type'] == 'chest' for s in p['sources']):
             p['sources'].append({'type': 'hint', 'text': DLC1})
         # first-time sources first; shops that only restock what you've found go last
-        p['sources'].sort(key=lambda s: ({'hint': 0, 'amiibo': 0, 'chest': 1, 'shrine': 1, 'shop': 2}[s['type']]
-                                         + (2 if s.get('rebuy') else 0)))
+        p['sources'].sort(
+            key=lambda s: (
+                {'hint': 0, 'amiibo': 0, 'chest': 1, 'shrine': 1, 'shop': 2}[s['type']] + (2 if s.get('rebuy') else 0)
+            )
+        )
 
     write_icons(rf, pieces, Path(out).parent / 'outfiticons', log)
     for p in pieces:
@@ -331,7 +430,11 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
     sets = {}
     for p in pieces:
         sets.setdefault(p['set'], []).append(p)
-    data = {'lang': lang, 'built': int(time.time()), 'sets': [{'name': k, 'pieces': v} for k, v in sorted(sets.items(), key=lambda kv: kv[1][0]['sort'])]}
+    data = {
+        'lang': lang,
+        'built': int(time.time()),
+        'sets': [{'name': k, 'pieces': v} for k, v in sorted(sets.items(), key=lambda kv: kv[1][0]['sort'])],
+    }
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix('.part')
