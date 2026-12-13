@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.7.1](https://github.com/coenraadhuman/botw-progress/compare/v1.7.0...v1.7.1) (2026-12-13)
+
+### Performance Improvements
+
+* read the save slots only when the game writes them ([6e1faec](https://github.com/coenraadhuman/botw-progress/commit/6e1faece75dc8235a8205d811fa41df169162677))
+
+### Documentation
+
+* testing, commit and screenshot rules in CLAUDE.md ([753eb56](https://github.com/coenraadhuman/botw-progress/commit/753eb56789548443371aa7e438ab90d97f19f5d9))
+
+### Build System
+
+* Python 3.15 and habit-hooks code checks ([f636619](https://github.com/coenraadhuman/botw-progress/commit/f6366192f12c64f4279b6bec4b6c845bafb72205))
+
+### Continuous Integration
+
+* release only after the checks pass ([f224628](https://github.com/coenraadhuman/botw-progress/commit/f224628622889ec7dd3d877c6bf52f4572d60b3b))
+* **release:** add package.json and bun.lock for semantic-release with bun ([5ec6609](https://github.com/coenraadhuman/botw-progress/commit/5ec6609db3fdb0b3cb789b02aeb9cd5a6b815e7e))
+* **release:** changelog with every commit type, version commit, bun, newer actions ([875cbe9](https://github.com/coenraadhuman/botw-progress/commit/875cbe9b5fcd0331f4e17d14049798a7c86e4b69))
+* **release:** commit the version and every commit type with the changelog ([e5ff9a9](https://github.com/coenraadhuman/botw-progress/commit/e5ff9a98539c9c60b941daf10ec0b16c5daa2c6e))
+* **release:** pin the conventionalcommits preset to 9, every commit type in the older changelog ([68332a8](https://github.com/coenraadhuman/botw-progress/commit/68332a82b4c4bf3295ed0ffa03955a924f153e51))
+
 ## [1.7.0](https://github.com/coenraadhuman/botw-progress/compare/v1.6.0...v1.7.0) (2026-12-13)
 
 ### Features
