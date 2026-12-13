@@ -1,0 +1,17 @@
+{
+  "name": "botw-progress-map-release",
+  "private": true,
+  "description": "Release tooling only (semantic-release, run with bun by .github/workflows/release.yml); the app is Python (pyproject.toml).",
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "release": "semantic-release"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
+    "@semantic-release/github": "^12.0.11",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "semantic-release": "^25.0.9"
+  }
+}
