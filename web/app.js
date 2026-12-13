@@ -68,6 +68,11 @@ const CATS = [
   { key: 'divine_beast', data: 'divine_beasts', label: t('cat.divine_beast'), icon: 'divine_beast', group: t('group.places'), on: true, phone: true },
   { key: 'great_fairy', data: 'great_fairies', label: t('cat.great_fairy'), icon: 'great_fairy', group: t('group.places'), on: true },
   { key: 'location', data: 'locations', label: t('cat.location'), icon: 'location', group: t('group.places') },
+  { key: 'tech_lab', data: 'tech_labs', label: t('cat.tech_lab'), icon: 'tech_lab', group: t('group.places'), on: true },
+  // Malanya brings back a horse that died: a place to go, nothing to complete
+  { key: 'horse_god', data: 'horse_gods', label: t('cat.horse_god'), icon: 'horse_god', group: t('group.places'), on: true, track: false, note: 'pop.horse_god' },
+  { key: 'memory', data: 'memories', label: t('cat.memory'), icon: 'memory', group: t('group.memories'), on: true },
+  { key: 'zora_monument', data: 'zora_monuments', label: t('cat.zora_monument'), icon: 'zora_monument', group: t('group.memories') },
   { key: 'hinox', data: 'hinoxes', label: t('cat.hinox'), icon: 'hinox', group: t('group.bosses') },
   { key: 'talus', data: 'taluses', label: t('cat.talus'), icon: 'talus', group: t('group.bosses') },
   { key: 'molduga', data: 'moldugas', label: t('cat.molduga'), icon: 'molduga', group: t('group.bosses') },
@@ -243,7 +248,7 @@ const scaleIcons = () => {
 // LABEL_ZOOM[n - 1] on). Locations by their kind (build_mapdata.place_kind), plus shrines, towers and Divine Beasts.
 const LABEL_ZOOM = [-0.75, 0.5, 1.5, 2.5];
 const LABEL_TIER = { Village: 1, Castle: 1, Hatago: 2, Labo: 2, CheckPoint: 2, StartPoint: 2, Spot: 3, Detail: 4 };
-const LABEL_CATS = { divine_beast: 1, tower: 2, shrine: 3, location: o => LABEL_TIER[o.kind] || 0 };
+const LABEL_CATS = { divine_beast: 1, tower: 2, tech_lab: 2, shrine: 3, location: o => LABEL_TIER[o.kind] || 0 };
 // The game map's names for regions, lakes, mountains and forests (build_mapdata.region_names), by the game's ShowLevel:
 // [from, below] this map's zoom. The 8 regions only on the zoomed-out map, like the game; they win over other names
 // there (rank 0), the rest give way to the place names (rank 5).
@@ -419,13 +424,16 @@ const unkRows = o => `<div class="row">${esc(t('mystery.pop'))}</div>
   <div class="row">x ${Math.round(o.position.x)} · y ${Math.round(o.position.y)} · z ${Math.round(o.position.z)}</div>`;
 
 // one of a kind, for names of markers without one of their own (Korok seed: Lift the rock, ...)
-const SINGULAR = Object.fromEntries(['korok', 'hinox', 'talus', 'molduga', 'lynel', 'armor_chest', 'treasure_chest']
+const SINGULAR = Object.fromEntries(['korok', 'hinox', 'talus', 'molduga', 'lynel', 'armor_chest', 'treasure_chest', 'memory', 'zora_monument']
   .map(k => [k, t('one.' + k)]));
 // what "done" means, per layer (default: Done / Not yet)
 const DONE_WORDS = Object.fromEntries(['korok', 'tower', 'divine_beast', 'location', 'great_fairy', 'hinox', 'talus', 'molduga',
-  'armor_chest', 'treasure_chest'].map(k => [k, [t(`done.${k}.yes`), t(`done.${k}.no`)]]));
+  'armor_chest', 'treasure_chest', 'memory', 'zora_monument'].map(k => [k, [t(`done.${k}.yes`), t(`done.${k}.no`)]]));
+DONE_WORDS.tech_lab = DONE_WORDS.location;
 function objName(cat, o) {
   if (o.drop) return SINGULAR[cat.key] || cat.label;   // chests: named by what's inside, in the popup
+  // memories and monuments: numbered in the game's order (the album's, the monuments' own)
+  if (o.number) return t('name.numbered', { n: o.number, name: o.display_name || SINGULAR[cat.key] || cat.label });
   if (o.display_name) return tData(o.display_name);
   const one = SINGULAR[cat.key] || cat.label;
   return o.type ? t('name.typed', { name: one, type: tData(o.type) }) : one;
@@ -438,10 +446,13 @@ function popupRows(cat, o, done, found) {
   const p = o.position;
   const [yes, no] = DONE_WORDS[cat.key] || [t('done.yes'), t('done.no')];
   const status = cat.track === false
-    ? `<div class="row">${esc(t('pop.lynel'))}</div>`
+    ? `<div class="row">${esc(t(cat.note || 'pop.lynel'))}</div>`
     : `<div class="row">${esc(t('pop.status'))} <span class="st ${done ? 'yes' : found ? 'found' : 'no'}">${esc(done ? yes : found ? t('pop.found') : no)}</span></div>`;
-  const extra = o.drop ? `<div class="row">${esc(t('pop.contains', { item: o.display_name || o.drop }))}</div>`
+  let extra = o.drop ? `<div class="row">${esc(t('pop.contains', { item: o.display_name || o.drop }))}</div>`
     : o.subtitle ? `<div class="row"><i>${esc(o.subtitle)}</i></div>` : '';
+  // a Captured Memory: its photo from the Sheikah Slate album (copied from the game files at setup)
+  if (o.photo) extra += `<img class="pop-photo" src="/assets/memories/${encodeURIComponent(o.photo)}?v=${(state.data.meta || {}).built || 0}" alt="" loading="lazy">`
+    + (o.place ? `<div class="row">${esc(t('pop.photo', { place: o.place }))}</div>` : '');
   return `<div class="row">${esc(cat.label)}</div>${extra}
     ${status}
     <div class="row">x ${Math.round(p.x)} · y ${Math.round(p.y)} · z ${Math.round(p.z)}</div>`;
@@ -552,7 +563,10 @@ function render() {
     const list = state.data[cat.data] || [];
     const flags = done[cat.key] || [];
     const found = foundAll[cat.key] || [];
+    // the 13th memory is the one the twelve lead to: shown once they're all recalled, like in the game
+    const twelve = cat.key === 'memory' && list.every((o, i) => o.last || flags[i]);
     list.forEach((o, i) => {
+      if (o.last && !twelve && !flags[i]) return;
       const isDone = !!flags[i];
       const isFound = !isDone && !!found[i];
       const hidden = state.mystery && !isDone && !isFound;
@@ -566,11 +580,14 @@ function render() {
       stackable(m, hidden
         ? { icon: '<b class="unk">?</b>', name: t('mystery.label'), st: '', body: () => unkRows(o) }
         : { icon: `<img src="${iconSrc(cat.icon)}" alt="">`, name: objName(cat, o), st: cat.track === false ? '' : isDone ? 'yes' : isFound ? 'found' : 'no',
-            body: () => popupRows(cat, o, isDone, isFound), kind: SINGULAR[cat.key] || cat.label, note: stackNote(o) });
+            body: () => popupRows(cat, o, isDone, isFound), kind: SINGULAR[cat.key] || cat.label, note: stackNote(o),
+            // a memory's photo needs the wider popup
+            pop: o.photo ? () => `<div class="pop wide"><h3>${esc(objName(cat, o))}</h3>${popupRows(cat, o, isDone, isFound)}</div>` : undefined });
       ms.push(m);
-      const path = o.path && (o.path.flowers ? o.path.flowers.map(f => f.position) : o.path.start && [o.path.start, o.path.end]);
+      // a Korok's puzzle: the flowers to follow, a race from its start, or the loop a moving light flies
+      const path = o.path && (o.path.flowers ? o.path.flowers.map(f => f.position) : o.path.loop || (o.path.start && [o.path.start, o.path.end]));
       if (path && !isDone && !hidden) {
-        pathLayer.addLayer(L.polyline(path.map(toLatLng), { color: cat.key === 'carry_korok' ? '#e3c27a' : '#6fd3c2', weight: 2, opacity: 0.8, dashArray: '4 4', interactive: false }));
+        pathLayer.addLayer(L.polyline(path.map(toLatLng), { color: o.path.loop ? '#f3e39a' : cat.key === 'carry_korok' ? '#e3c27a' : '#6fd3c2', weight: 2, opacity: 0.8, dashArray: '4 4', interactive: false }));
         if (o.path.flowers) for (const f of path) pathLayer.addLayer(L.circleMarker(toLatLng(f), { radius: 2.5, color: '#f5a3d0', weight: 1, fillOpacity: 1, interactive: false }));
       }
     });

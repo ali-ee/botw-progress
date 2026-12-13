@@ -160,6 +160,8 @@ select, input[type=search] {
 .pop h3 { margin: 0 0 4px; font-size: 14px; color: var(--gold); }
 .pop .row { color: var(--muted); font-size: 12px; }
 .pop .st { font-weight: 600; }
+.pop.wide { min-width: 240px; }
+.pop-photo { display: block; width: 240px; max-width: 100%; border-radius: 6px; margin: 6px 0 4px; }   /* a memory's album photo */
 .pop .st.yes { color: var(--done); }
 .pop .st.no { color: #ff9f8a; }
 .pop .st.found { color: #6fd3c2; }

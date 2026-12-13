@@ -21,6 +21,14 @@ ICONS = {
     'lynel': ('#a3442a', '<path d="M7 25l3-9 6-7 6 7 3 9z"/><path d="M10 10l2-5 2 4M22 10l-2-5-2 4" stroke-width="1.8" fill="none"/><circle cx="13.5" cy="16" r="1.4" fill="#a3442a"/><circle cx="18.5" cy="16" r="1.4" fill="#a3442a"/>', W),
     'armor_chest': ('#5a6fa8', '<rect x="6" y="12" width="20" height="13" rx="2"/><path d="M6 15a10 6 0 0 1 20 0z"/><path d="M12 16h8v5l-4 2-4-2z" fill="#5a6fa8"/>', W),
     'treasure_chest': ('#9b6a2c', '<rect x="6" y="12" width="20" height="13" rx="2"/><path d="M6 15a10 6 0 0 1 20 0z"/><rect x="14" y="15" width="4" height="5" rx="1" fill="#9b6a2c"/>', W),
+    # an album photo with a mountain in it
+    'memory': ('#b8893a', '<rect x="7" y="9" width="18" height="14" rx="1.5"/><path d="M9.5 20.5l4.5-6 3 4 2-2.5 3.5 4.5z" fill="#b8893a"/><circle cx="20.5" cy="13" r="1.6" fill="#b8893a"/>', W),
+    # a stone tablet with lines of writing
+    'zora_monument': ('#3f8f9e', '<path d="M9 25V11a7 7 0 0 1 14 0v14z"/><path d="M12 13h8M12 16.5h8M12 20h6" stroke="#3f8f9e" stroke-width="1.6" stroke-linecap="round"/>', W),
+    # the Sheikah eye
+    'tech_lab': ('#2f6db0', '<path d="M5 16c3-5 7-7 11-7s8 2 11 7c-3 5-7 7-11 7s-8-2-11-7z"/><circle cx="16" cy="16" r="3.6" fill="#2f6db0"/><path d="M16 23v4" stroke-width="2"/>', W),
+    # a horse's head (Malanya)
+    'horse_god': ('#7c5aa6', '<path d="M11 25l1.5-7-3.5-1.5 2-5.5 5-4 2.5 1 4 6-2 1.5-3-2-1 4 2.5 7.5z"/>', W),
     # Link's last saved position
     'player': ('#e0a400', '<path d="M16 5l8 20-8-5-8 5z"/>', W),
 }

@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import zlib
 from pathlib import Path
 
@@ -86,8 +87,9 @@ def static_doc(rf):
     return gamefiles.byml(rf.pack('Pack/Bootup.pack', dlc=False)['Map/MainField/Static.smubin'])
 
 
-def placed_actors(rf, log=print):
-    """Every actor placed in the 80 MainField sections. The DLC's copies of a section win over the base game's."""
+def placed_actors(rf, log=print, rails=None):
+    """Every actor placed in the 80 MainField sections. The DLC's copies of a section win over the base game's.
+    Pass a dict as `rails` to also get the sections' rails by HashId (the paths moving things follow) in the same read."""
     titlebg = rf.pack('Pack/TitleBG.pack', dlc=False)
     aoc = rf.pack('Pack/AocMainField.pack') if rf.exists('Pack/AocMainField.pack') else {}
     objs = []
@@ -106,8 +108,11 @@ def placed_actors(rf, log=print):
                     data = rf.read(rel, dlc=False)
                 else:
                     continue
-                for o in gamefiles.byml(data).get('Objs', []):
-                    objs.append(o)
+                doc = gamefiles.byml(data)
+                objs.extend(doc.get('Objs', []))
+                if rails is not None:
+                    for rail in doc.get('Rails') or ():
+                        rails.setdefault(rail.get('HashId'), rail)
         log(f'map data: section {c} read')
     return objs
 
@@ -155,10 +160,39 @@ def _dist(a, b):
     return sum((a[i] - b[i]) ** 2 for i in range(3)) ** 0.5
 
 
-class KorokPuzzles:
-    """The puzzle of each hidden Korok, from the placed actors: `puzzles(korok actor)` -> (type or None, path)."""
+def rail_points(rail, per=8):
+    """Points along a rail: straight from point to point, or `per` points along each curve of a Bezier rail (each
+    point's two ControlPoints are relative to it: [0] towards the previous point, [1] towards the next). A closed rail
+    ends where it starts. None for a rail of fewer than two points."""
+    pts = rail.get('RailPoints') or []
+    if len(pts) < 2:
+        return None
+    closed = rail.get('IsClosed')
+    bezier = rail.get('RailType') == 'Bezier'
+    out = []
+    for i in range(len(pts) if closed else len(pts) - 1):
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        p0, p3 = a['Translate'], b['Translate']
+        if bezier and a.get('ControlPoints') and b.get('ControlPoints'):
+            p1 = [p0[j] + a['ControlPoints'][1][j] for j in range(3)]
+            p2 = [p3[j] + b['ControlPoints'][0][j] for j in range(3)]
+            for k in range(per):
+                t = k / per
+                u = 1 - t
+                out.append([u * u * u * p0[j] + 3 * u * u * t * p1[j] + 3 * u * t * t * p2[j] + t * t * t * p3[j]
+                            for j in range(3)])
+        else:
+            out.append(p0)
+    out.append(pts[0]['Translate'] if closed else pts[-1]['Translate'])
+    return [pos(q) for q in out]
 
-    def __init__(self, objs):
+
+class KorokPuzzles:
+    """The puzzle of each hidden Korok, from the placed actors: `puzzles(korok actor)` -> (type or None, path).
+    `rails`: placed_actors' rails, for the loop a moving light flies."""
+
+    def __init__(self, objs, rails=None):
+        self.rails = rails or {}
         self.by_hash = {}
         self.into = {}   # HashId -> [(actor linking to it, link name)]
         self.grid = {}   # 50 m cells of the NEARBY actors
@@ -222,7 +256,10 @@ class KorokPuzzles:
         if p.get('IsHiddenKorokLiftAppear'):
             return 'Lift the rock', None
         if p.get('IsInvisibleKorok') and k.get('LinksToRail'):
-            return 'Moving light', None   # an invisible Korok running along a rail, leaving sparkles
+            # an invisible Korok running along a rail, leaving sparkles: the rail is the loop it flies
+            rail = self.rails.get(k['LinksToRail'][0].get('DestUnitHashId'))
+            loop = rail and rail_points(rail)
+            return 'Moving light', loop and {'loop': loop}
         actors, watched = self.sources(k['HashId'])
         names = {base(o['UnitConfigName']) for o in actors} | watched
         kind = next((ty for prefix, ty in SOURCE_TYPES if any(n.startswith(prefix) for n in names)), None)
@@ -284,6 +321,43 @@ def region_names(rf, places):
     return out
 
 
+# Captured Memories: the 13 spots are RememberTag actors named after the cutscene they play (Demo126_0 ... Demo138_0;
+# IsPlayed_<name> is set once it's recalled), in the album's order: photo N is UI/Album/pict_<NNN>.jpg, the place it
+# shows LayoutMsg/AppAlbum_00 label <NNNN> (the 13th has no photo). The titles are in the memory list of
+# LayoutMsg/PauseMenu_00, where the Champions' memories sit in between: these labels are the 13 in album order.
+MEMORIES = [f'Demo{n}_0' for n in range(126, 139)]
+MEMORY_TITLES = ['0043', '0044', '0045', '0047', '0048', '0049', '0051', '0052', '0053', '0054', '0055', '0056', '0057']
+
+
+def memories(rf, objs, text, flags, photo_dir):
+    """The memory spots, with their album photo copied into `photo_dir` (served next to the map data). The 13th
+    (`last`) is the one the twelve lead to."""
+    spots = {o.get('UniqueName'): o for o in objs if o['UnitConfigName'] == 'RememberTag'}
+    titles, places = text('LayoutMsg/PauseMenu_00'), text('LayoutMsg/AppAlbum_00')
+    out = []
+    for i, demo in enumerate(MEMORIES):
+        o = spots.get(demo)
+        if not o or f'IsPlayed_{demo}' not in flags:
+            continue
+        at = (o.get('!Parameters') or {}).get('TraversePos') or o['Translate']   # where the memory comes back
+        entry = {'internal_name': demo, 'display_name': titles.get(MEMORY_TITLES[i]) or demo, 'number': i + 1,
+                 'position': pos(at), 'completion_hash': crc(f'IsPlayed_{demo}')}
+        photo = f'UI/Album/pict_{i:03d}.jpg'
+        if i == len(MEMORIES) - 1:
+            entry['last'] = True
+        elif rf.exists(photo):
+            photo_dir.mkdir(parents=True, exist_ok=True)
+            (photo_dir / f'{demo}.jpg').write_bytes(rf.read(photo, dlc=False))
+            entry['photo'] = f'{demo}.jpg'
+            if places.get(f'{i:04d}'):
+                entry['place'] = places[f'{i:04d}']
+        out.append(entry)
+    return out
+
+
+ZORA_MONUMENT = re.compile(r'FldObj_RockZoraRelief_A_M_(\d\d)_ma')   # ZoraRelief_Check_NN: monument NN was read
+
+
 def build(extracted, out=OUT, lang='USen', log=print):
     rf = gamefiles.Romfs(extracted)
     raw, lang = messages(rf, lang)
@@ -294,8 +368,10 @@ def build(extracted, out=OUT, lang='USen', log=print):
     flags = game_flags(rf)
     log(f'map data: {len(flags)} save flags')
     static = static_doc(rf)
-    objs = placed_actors(rf, log)
+    rails = {}
+    objs = placed_actors(rf, log, rails=rails)
     log(f'map data: {len(objs)} placed actors')
+    monuments = text('EventFlowMsg/FldObj_RockZoraRelief_A_M_01_ma')   # every monument's text: Talk_ZoraRelief_Mess_NN
 
     def flag(name):
         return crc(name) if name in flags else None
@@ -318,7 +394,8 @@ def build(extracted, out=OUT, lang='USen', log=print):
         return None
 
     data = {k: [] for k in ('koroks', 'shrines', 'towers', 'divine_beasts', 'locations', 'great_fairies',
-                            'hinoxes', 'taluses', 'moldugas', 'lynels', 'armor_chests', 'treasure_chests')}
+                            'hinoxes', 'taluses', 'moldugas', 'lynels', 'armor_chests', 'treasure_chests',
+                            'tech_labs', 'horse_gods', 'zora_monuments')}
 
     # ---- location markers: shrines, towers, Divine Beasts, villages, stables and other places
     seen = set()
@@ -350,14 +427,16 @@ def build(extracted, out=OUT, lang='USen', log=print):
                                           'position': p, 'completion_hash': flag(f'Clear_{icon}')})
         elif (icon in PLACE_ICONS) and sf.startswith('Location_') and sf in flags:
             seen.add(sf)
-            data['locations'].append({'internal_name': mid, 'display_name': name, 'position': p,
-                                      'completion_hash': crc(sf), 'kind': place_kind(m)})
+            # the Ancient Tech Labs (Hateno, Akkala) are their own category
+            data['tech_labs' if icon == 'Labo' else 'locations'].append(
+                {'internal_name': mid, 'display_name': name, 'position': p, 'completion_hash': crc(sf),
+                 'kind': place_kind(m)})
     # a Divine Beast marker moves with the beast; the location marker with Clear_ is the one that counts
     data['shrines'].sort(key=lambda o: o['internal_name'])
     data['towers'].sort(key=lambda o: o['internal_name'])
 
     # ---- Korok seeds: Static.smubin's KorokLocation list, with the hidden Korok's save flag
-    puzzles = KorokPuzzles(objs)
+    puzzles = KorokPuzzles(objs, rails)
     by_hash = puzzles.by_hash
     for k in static.get('KorokLocation', []):
         f = k.get('Flag')
@@ -379,6 +458,17 @@ def build(extracted, out=OUT, lang='USen', log=print):
         hid = o.get('HashId')
         t = o.get('Translate')
         if t is None:
+            continue
+        zm = ZORA_MONUMENT.fullmatch(u)
+        if zm:
+            n = int(zm.group(1))
+            title = (monuments.get(f'Talk_ZoraRelief_Mess_{n:02d}') or '').split('\n', 1)[0].strip()
+            data['zora_monuments'].append({'display_name': title or None, 'number': n, 'position': pos(t), 'actor': u,
+                                           'completion_hash': flag(f'ZoraRelief_Check_{n:02d}')})
+            continue
+        if u.startswith('HorseGod'):   # Malanya, who brings back a horse that died; TraversePos: where Link stands
+            tp = (o.get('!Parameters') or {}).get('TraversePos')
+            data['horse_gods'].append({'display_name': actor_name(u) or u, 'actor': u, 'position': pos(tp or t)})
             continue
         if u.startswith('Npc_DressFairy_'):   # the Great Fairy of fountain N (RevivalGreatFairyN+1 when restored)
             n = int(u.rsplit('_', 1)[1]) + 1
@@ -413,9 +503,12 @@ def build(extracted, out=OUT, lang='USen', log=print):
             if o['UnitConfigName'] == 'GreatFairyBeforeRevival':
                 data['great_fairies'].append({'display_name': 'Great Fairy', 'position': pos(o['Translate'])})
 
-    data = {k: [o for o in v if o.get('completion_hash') is not None or k == 'lynels'] for k, v in data.items()}
+    data['zora_monuments'].sort(key=lambda o: o['number'])
+    data = {k: [o for o in v if o.get('completion_hash') is not None or k in ('lynels', 'horse_gods')]
+            for k, v in data.items()}
+    data['memories'] = memories(rf, objs, text, flags, Path(out).parent / 'memories')
     data['region_names'] = region_names(rf, places)   # text on the map, not markers: nothing to track
-    data['meta'] = {'lang': lang}
+    data['meta'] = {'lang': lang, 'built': int(time.time())}   # (built: a new URL for the memory photos after a rebuild)
     write(data, out)
     summary = ', '.join(f'{k} {len(v)}' for k, v in data.items() if k != 'meta')
     log(f'map data: {summary}')
