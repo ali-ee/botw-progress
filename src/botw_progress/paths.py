@@ -49,3 +49,4 @@ else:
 ASSETS = DATA / 'assets'
 CONFIG = DATA / 'config.json'
 LOG = DATA / 'app.log'
+MARKERS = DATA / 'markers.json'  # the player's own map markers (usermarkers)

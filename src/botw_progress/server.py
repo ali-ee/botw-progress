@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from . import gamelang, savefile
+from . import gamelang, savefile, usermarkers
 from .paths import (
     APP_NAME,
     ASSETS,
@@ -41,6 +41,7 @@ from .paths import (
     GAME_EXE,
     LOG,
     MACOS,
+    MARKERS,
     PORTABLE,
     PORTABLE_NOTE,
     VERSION,
@@ -856,6 +857,7 @@ class State:
             'mystery',
             'updateSkip',
             'live',
+            'mineOff',
         }
     )
 
@@ -1462,6 +1464,8 @@ def make_handler(state, server_ref, remote=False):
                     self.send_json(Updates.status(state))
                 elif p == '/api/prefs':
                     self.send_json(state.cfg.get('ui') or {})
+                elif p == '/api/markers':  # the player's own markers (#11); phones see them too
+                    self.send_json({'markers': usermarkers.load(MARKERS)})
                 elif p == '/api/window':  # mini map or normal (only in the app window)
                     self.send_json({'view': Ui.view, 'window': Ui.window is not None})
                 elif p == '/api/setup':
@@ -1520,6 +1524,7 @@ def make_handler(state, server_ref, remote=False):
                     '/api/prefs',
                     '/api/i18n',
                     '/api/live',
+                    '/api/markers',
                 )
             return True
 
@@ -1558,6 +1563,10 @@ def make_handler(state, server_ref, remote=False):
                     threading.Thread(target=lambda: (time.sleep(0.3), Ui.quit(server_ref[0])), daemon=True).start()
                 elif p == '/api/prefs':
                     self.send_json({'ok': True, 'ui': state.set_prefs(body)})
+                elif p == '/api/markers':  # the whole list, after every change on the page
+                    with state.lock:
+                        kept = usermarkers.save(MARKERS, body.get('markers') if isinstance(body, dict) else None)
+                    self.send_json({'ok': True, 'markers': kept})
                 elif p == '/api/lan':
                     self.send_json(Lan.set_enabled(state, bool(body.get('enabled'))))
                 elif p == '/api/update':

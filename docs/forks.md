@@ -55,6 +55,8 @@ of positions, names or flag hashes in the source; **user file** = a file the use
   cover it, and *Set as target* on each row of a stacked list.
 - **Teleport** that lifts Link 2 m above the spot (a target in the ground makes him fall), warns not to use it while
   riding or in a cutscene, and is refused for other devices by the server.
+- **My markers** (upstream issue #11): your own spots with a title, a note, a color and an icon, kept in
+  `markers.json` (your data, not the game's), with their own switch in the legend. Not from a fork.
 
 ## Not taken, and why
 

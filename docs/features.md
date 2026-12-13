@@ -45,6 +45,16 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 
 ![Spoiler-free mode: everything not found yet is a ?](screenshots/spoiler_free.webp)
 
+**My markers:** mark spots of your own (a farming spot, a puzzle to come back to). Right-click the map and choose
+*Add a marker*, then give it a title, a note if you like, a color and an icon (star, mushroom, plant, animal, ore,
+treasure, weapon or question mark). Hover a marker to see its title; click it for the note, *Edit* and *Delete*.
+They have their own switch at the bottom of the legend: *Show all*, *Hide all* and spoiler-free mode leave them as
+they are, and a search finds them by title or note. They're kept in `markers.json` in the app's data folder, so they
+stay between sessions and are the same in the app window and the browser; your phone shows them but can't change
+them.
+
+![Adding a marker of your own: title, note, color and icon, next to markers already on the map](screenshots/markers.webp)
+
 ## Quests
 
 ![Quests tab: what's left to do, with the quest giver](screenshots/quests.webp)

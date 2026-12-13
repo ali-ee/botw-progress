@@ -484,7 +484,7 @@ function popupRows(cat, o, done, found) {
 //   kind?: what it is (Treasure chest), note?: what sets it apart from others of its kind (Bomb Arrow x5),
 //   at?: {x, y, z} where it is in the game (else worked out from the marker, without a height),
 //   start?: {x, y, z} where its puzzle starts (a Korok race or flower trail) }.
-const stackLayers = () => [markerLayer, questLayer, outfitLayer];
+const stackLayers = () => [markerLayer, questLayer, outfitLayer, mineLayer];
 function stackable(m, st) {
   if (!st.at) { const g = fromLatLng(m.getLatLng()); st.at = { x: g.x, y: null, z: g.z }; }
   m._st = st;
@@ -619,6 +619,7 @@ function render() {
   }
   // drawn north to south, so a marker further down the map is on top, as HTML markers were
   ms.sort((a, b) => b.getLatLng().lat - a.getLatLng().lat).forEach(m => markerLayer.addLayer(m));
+  renderMine();
   renderLabels();
   renderPlayer();
 }
@@ -749,12 +750,181 @@ document.addEventListener('click', e => {
   else teleport(b.dataset.tp === 'start' ? st.start : st.at);
 });
 $('#target-clear').onclick = () => setTarget(null);
-// right-click anywhere: a target right there
+renderTarget();
+
+// ---------- My markers (#11): spots the player marks themselves, with a color, an icon, a title and a note. Kept
+// by the app (usermarkers.py, /api/markers) in markers.json; the page sends the whole list after each change.
+// Right-click the map to add one; its popup edits or deletes it. Shown on phones, but only changed on this PC.
+// Their own switch in the legend (state.mineOff), apart from the other filters, Show all / Hide all and
+// spoiler-free mode: they're the player's own notes.
+const MARKER_COLORS = { red: '#e05a4f', orange: '#ef9a3c', yellow: '#e8cf4a', green: '#5fbf5a', blue: '#4f9be0',
+  purple: '#a874e6', white: '#e8e4d8' };
+const MARKER_DARK = new Set(['yellow', 'white']);   // a dark glyph on these
+const ring = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+// Glyphs drawn for this app in a 32 x 32 box (filled paths); the question mark is a character.
+const MARKER_ICONS = {
+  star: 'M16 5l3.4 7 7.6 1.1-5.5 5.4 1.3 7.6L16 22.5l-6.8 3.6 1.3-7.6L5 13.1l7.6-1.1z',
+  mushroom: 'M5 17C5 10.5 10 6 16 6s11 4.5 11 11z M13 18.5h6v5.5a3 3 0 0 1-6 0z',
+  plant: 'M15 15h2v12h-2z M16 17C10 17 6.5 13 6.5 7.5c6 0 9.5 3.5 9.5 9.5z M16 14c0-5 3.5-8.5 9.5-8.5 0 5-3.5 8.5-9.5 8.5z',
+  animal: ring(9, 14.5, 2.6) + ring(13, 9.5, 2.6) + ring(19, 9.5, 2.6) + ring(23, 14.5, 2.6)
+    + ' M16 16c-4 0-8 4-8 7.5 0 2 1.5 3.5 3.5 3.5 1.8 0 3-1 4.5-1s2.7 1 4.5 1c2 0 3.5-1.5 3.5-3.5 0-3.5-4-7.5-8-7.5z',
+  ore: 'M10 7h12l5 6-11 14L5 13z',
+  chest: 'M6 14.5h20V25a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z M6 13a10 6.5 0 0 1 20 0z',
+  weapon: 'M24 5h3v3L15.5 19.5l-3-3z M8 15l9 9-1.5 1.5-9-9z M11 20l1.5 1.5L7 27l-1.5-1.5z',
+  question: null,
+};
+const MINE_SIZE = 24;
+const glyphPaths = {};
+const glyphPath = icon => glyphPaths[icon] || (glyphPaths[icon] = new Path2D(MARKER_ICONS[icon]));
+// the same badge as HTML (legend, stacked lists, the editor's icon buttons)
+function mineBadge(color, icon, size = 22) {
+  const fill = MARKER_COLORS[color] || MARKER_COLORS.red, ink = MARKER_DARK.has(color) ? '#1b1b1b' : '#fff';
+  const glyph = MARKER_ICONS[icon]
+    ? `<path d="${MARKER_ICONS[icon]}" fill="${ink}" transform="translate(4.8 4.8) scale(.7)"/>`
+    : `<text x="16" y="17" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="800" fill="${ink}" font-family="system-ui, sans-serif">?</text>`;
+  return `<svg class="mine-badge" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="${fill}" stroke="#141414" stroke-width="1.5"/>${glyph}</svg>`;
+}
+const MineMarker = L.CircleMarker.extend({
+  options: { stroke: false, fill: false },
+  initialize(latlng, options) {
+    L.CircleMarker.prototype.initialize.call(this, latlng, { ...options, radius: MINE_SIZE / 2 * iconScale() });
+    this.on('mouseover', () => { this._hover = true; this.bringToFront(); this.redraw(); });
+    this.on('mouseout', () => { this._hover = false; this.redraw(); });
+  },
+  _updateBounds: IconMarker.prototype._updateBounds,
+  _updatePath() {
+    const rd = this._renderer;
+    if (!rd._drawing || this._empty()) return;
+    const ctx = rd._ctx, p = this._point, mk = this.options.mine;
+    const s = this._radius * 2 * (this._hover || this._lit ? HOVER : 1), r = s / 2;
+    const ink = MARKER_DARK.has(mk.color) ? '#1b1b1b' : '#fff';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r - 1, 0, 2 * Math.PI);
+    ctx.fillStyle = MARKER_COLORS[mk.color] || MARKER_COLORS.red;
+    ctx.fill();
+    ctx.lineWidth = this._lit ? 3 : 1.5;
+    ctx.strokeStyle = this._lit ? '#fff' : '#141414';
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    if (MARKER_ICONS[mk.icon]) {
+      ctx.save();
+      ctx.translate(p.x - r * 0.7, p.y - r * 0.7);
+      ctx.scale(s * 0.7 / 32, s * 0.7 / 32);
+      ctx.fill(glyphPath(mk.icon));
+      ctx.restore();
+    } else {
+      ctx.font = `800 ${Math.round(s * 0.6)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', p.x, p.y + 1);
+    }
+  },
+});
+const mineLayer = L.layerGroup().addTo(map);
+map.on('zoomend', () => {
+  const r = MINE_SIZE / 2 * iconScale();
+  mineLayer.eachLayer(m => { m._radius = m.options.radius = r; if (m._map) m._project(); });
+});
+state.mine = [];
+state.mineOff = store.get('mineOff', false);
+const mineName = mk => mk.title || t('mine.untitled');
+const mineAt = mk => ({ x: mk.x, y: mk.y, z: mk.z });
+function mineRows(mk) {
+  return `${mk.note ? `<div class="row mine-note">${esc(mk.note)}</div>` : ''}
+    <div class="row">x ${Math.round(mk.x)}${mk.y != null ? ` · y ${Math.round(mk.y)}` : ''} · z ${Math.round(mk.z)}</div>
+    ${REMOTE ? '' : `<div class="acts mine-acts" data-id="${esc(mk.id)}"><button type="button" class="mine-edit">${esc(t('mine.edit'))}</button>
+      <button type="button" class="mine-del">${esc(t('mine.delete'))}</button></div>`}`;
+}
+function renderMine() {
+  mineLayer.clearLayers();
+  if (state.mineOff) return;
+  const q = state.tab === 'map' ? state.search.trim().toLowerCase() : '';
+  for (const mk of state.mine) {
+    if (q && !`${mk.title} ${mk.note}`.toLowerCase().includes(q)) continue;
+    const m = new MineMarker(toLatLng(mk), { renderer: markerRenderer, mine: mk });
+    if (mk.title) m.bindTooltip(esc(mk.title), { direction: 'top', offset: [0, -MINE_SIZE / 2], className: 'mine-tip' });
+    stackable(m, { icon: mineBadge(mk.color, mk.icon), name: mineName(mk), st: '', kind: t('mine.kind'), at: mineAt(mk),
+      body: () => mineRows(mk) });
+    mineLayer.addLayer(m);
+  }
+}
+async function saveMine(list) {
+  try {
+    const r = await post('/api/markers', { markers: list });
+    state.mine = r.markers;
+  } catch (e) {
+    toast(t('mine.saveFailed', { error: tMsg(e.message) }));
+  }
+  renderMine();
+  renderLegend();
+}
+const newMineId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// The editor, in a popup where the marker is (or will be): title, note, color, icon. A new marker is only kept on Save.
+function editMine(mk) {
+  const isNew = !state.mine.some(o => o.id === mk.id);
+  const draft = { ...mk };
+  const el = document.createElement('form');
+  el.className = 'pop mine-form';
+  el.innerHTML = `<h3>${esc(t(isNew ? 'mine.add' : 'mine.edit'))}</h3>
+    <input name="title" maxlength="80" placeholder="${esc(t('mine.title'))}" value="${esc(draft.title)}" autocomplete="off">
+    <textarea name="note" maxlength="500" rows="3" placeholder="${esc(t('mine.note'))}">${esc(draft.note)}</textarea>
+    <div class="mine-pick colors" role="radiogroup" aria-label="${esc(t('mine.color'))}">${Object.keys(MARKER_COLORS).map(c =>
+      `<button type="button" data-color="${c}" title="${esc(t('mine.color.' + c))}" style="--c:${MARKER_COLORS[c]}"></button>`).join('')}</div>
+    <div class="mine-pick icons" role="radiogroup" aria-label="${esc(t('mine.icon'))}">${Object.keys(MARKER_ICONS).map(i =>
+      `<button type="button" data-icon="${i}" title="${esc(t('mine.icon.' + i))}"></button>`).join('')}</div>
+    <div class="acts"><button type="submit" class="mine-save">${esc(t('mine.save'))}</button>
+      <button type="button" class="mine-cancel">${esc(t('mine.cancel'))}</button></div>`;
+  // (the icons are drawn again only for a new color: a button whose content is replaced while it's being clicked
+  // is no longer in the popup, and Leaflet then takes the click for one on the map and closes the popup)
+  const paint = recolor => {
+    el.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === draft.color));
+    el.querySelectorAll('[data-icon]').forEach(b => {
+      b.classList.toggle('on', b.dataset.icon === draft.icon);
+      if (recolor) b.innerHTML = mineBadge(draft.color, b.dataset.icon, 24);
+    });
+  };
+  el.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { draft.color = b.dataset.color; paint(true); });
+  el.querySelectorAll('[data-icon]').forEach(b => b.onclick = () => { draft.icon = b.dataset.icon; paint(false); });
+  el.querySelector('.mine-cancel').onclick = () => map.closePopup();
+  el.onsubmit = e => {
+    e.preventDefault();
+    draft.title = el.elements.title.value.trim();
+    draft.note = el.elements.note.value.trim();
+    map.closePopup();
+    saveMine(isNew ? [...state.mine, draft] : state.mine.map(o => o.id === draft.id ? draft : o));
+  };
+  paint(true);
+  L.popup({ minWidth: 250, className: 'mine-popup', autoPanPadding: [20, 20] }).setLatLng(toLatLng(mk)).setContent(el).openOn(map);
+  setTimeout(() => el.elements.title.focus(), 50);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.mine-acts button');
+  if (!b) return;
+  const mk = state.mine.find(o => o.id === b.closest('.mine-acts').dataset.id);
+  if (!mk) return;
+  e.stopPropagation();
+  if (b.classList.contains('mine-edit')) editMine(mk);
+  else if (confirm(t('mine.deleteConfirm', { name: mineName(mk) }))) { map.closePopup(); saveMine(state.mine.filter(o => o !== mk)); }
+});
+async function loadMine() {
+  try { state.mine = (await getJSON('/api/markers')).markers || []; } catch { state.mine = []; }
+  renderMine();
+}
+// Right-click anywhere: a small menu there, to set a target (as before) or add a marker. A phone only reads, so
+// there it sets the target straight away.
 map.on('contextmenu', e => {
   const g = fromLatLng(e.latlng);
-  setTarget({ x: g.x, y: null, z: g.z, name: t('target.spot') });
+  const target = () => setTarget({ x: g.x, y: null, z: g.z, name: t('target.spot') });
+  if (REMOTE) { target(); return; }
+  const el = document.createElement('div');
+  el.className = 'pop acts ctx';
+  el.innerHTML = `<button type="button" class="tgt-btn">${TGT_SVG}${esc(t('target.set'))}</button>
+    <button type="button" class="mine-new">${mineBadge('red', 'star', 14)}${esc(t('mine.add'))}</button>`;
+  el.querySelector('.tgt-btn').onclick = target;
+  el.querySelector('.mine-new').onclick = () =>
+    editMine({ id: newMineId(), x: g.x, y: null, z: g.z, color: 'red', icon: 'star', title: '', note: '' });
+  L.popup({ className: 'ctx-popup', closeButton: false }).setLatLng(e.latlng).setContent(el).openOn(map);
 });
-renderTarget();
 
 // Live position. Savage Wind started with SAVAGEWIND_CONTROL=7777 answers `pos` on a local port; the server asks it
 // four times a second for /api/live. Fast polls here while it answers, slow ones while it doesn't (game closed or
@@ -830,6 +1000,15 @@ function renderLegend() {
     b.onclick = () => { state.off.has(cat.key) ? state.off.delete(cat.key) : state.off.add(cat.key); store.set('off', [...state.off]); renderLegend(); render(); };
     el.appendChild(b);
   }
+  // the player's own markers: their own switch (see My markers)
+  el.insertAdjacentHTML('beforeend', `<h2>${esc(t('mine.group'))}</h2>`);
+  const b = document.createElement('button');
+  b.className = 'cat' + (state.mineOff ? ' off' : '');
+  b.title = state.mineOff ? t('legend.show') : t('legend.hide');
+  b.innerHTML = `${mineBadge('red', 'star', 24)}<span>${esc(t('mine.legend'))}</span><span class="n">${state.mine.length}</span>`;
+  b.onclick = () => { state.mineOff = !state.mineOff; store.set('mineOff', state.mineOff); renderLegend(); renderMine(); };
+  el.appendChild(b);
+  if (!REMOTE && !state.mine.length) el.insertAdjacentHTML('beforeend', `<p class="mystery-note">${esc(t('mine.addHint'))}</p>`);
 }
 
 function namesButton() {
@@ -1647,6 +1826,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && isMini()) setMini(f
     try { const o = await getJSON('/data/outfits.json'); state.outfits = o.sets; state.outfitStamp = o.built || 0; } catch { state.outfits = null; }
     setTab(state.tab);
     setLayer(state.layer);
+    await loadMine();
     renderLegend(); renderSummary();
     await loadSlots();
     await loadProgress();

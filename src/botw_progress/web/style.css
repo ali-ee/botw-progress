@@ -426,3 +426,28 @@ body.mini .target-hud svg { width: 26px; height: 26px; }
 .acts .tp { display: none; border: 1px solid #5adcff; color: #5adcff; }
 .acts .tp:hover { background: #5adcff; color: #0b1a20; }
 body.game-live .acts .tp { display: inline-block; }
+
+/* My markers (#11): the player's own; the editor and the right-click menu are popups */
+.mine-badge { flex: none; }
+.cat .mine-badge { justify-self: center; }
+.pop .row.mine-note { color: var(--text); white-space: pre-wrap; margin: 2px 0 4px; }
+.mine-form { display: grid; gap: 7px; }
+.mine-form input, .mine-form textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; font-size: 13px; resize: vertical; }
+.mine-form input:focus, .mine-form textarea:focus { outline: none; border-color: var(--accent); }
+.mine-pick { display: flex; flex-wrap: wrap; gap: 5px; }
+.mine-pick button { background: none; border: 2px solid transparent; border-radius: 50%; padding: 1px; cursor: pointer; line-height: 0; }
+.mine-pick button.on { border-color: var(--text); }
+.mine-pick.colors button::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--c);
+  border: 1px solid #141414; }
+.mine-form .mine-save { border: 1px solid var(--accent); color: var(--accent); }
+.mine-form .mine-save:hover { background: var(--accent); color: #0b1a18; }
+.acts .mine-cancel, .acts .mine-edit, .acts .mine-del { border: 1px solid var(--line); color: var(--muted); }
+.acts .mine-cancel:hover, .acts .mine-edit:hover { border-color: var(--muted); color: var(--text); }
+.acts .mine-del:hover { border-color: #ff9f8a; color: #ff9f8a; }
+.acts.ctx { margin: 0; flex-direction: column; align-items: stretch; }
+.acts .mine-new { border: 1px solid #e05a4f; color: #f0a59e; display: inline-flex; align-items: center; gap: 5px; }
+.acts .mine-new:hover { background: #e05a4f; color: #fff; }
+.ctx-popup .leaflet-popup-content { margin: 8px; }
+.leaflet-tooltip.mine-tip { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+.leaflet-tooltip-top.mine-tip::before { border-top-color: var(--line); }
