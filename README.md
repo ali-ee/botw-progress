@@ -42,7 +42,10 @@ of all of them.
 
 Also on the map: the **Captured Memories** (each spot with its album photo and whether you've recalled it; the
 last one shows once the twelve are done, as in the game), the 10 **Zora Stone Monuments** (read or not), the
-**Ancient Tech Labs**, and **Malanya**, the Horse God who brings back a horse that died.
+**Ancient Tech Labs**, the **Stables**, and **Malanya**, the Horse God who brings back a horse that died. Under
+*Services*: the **Goddess Statues** and **cooking pots**. Popups say how a chest is hidden (buried, behind a cracked
+wall, frozen in ice, in an enemy camp...), what keeps a shrine hidden or sealed (which quest, ice), and which weapons
+hang on a Hinox's necklace, all worked out from the game files.
 
 **Mini map:** in the app window, the mini map button (bottom right of the map, next to the phone button) turns the
 window into a small map that stays on top of the game (bottom right of the screen, 360×360; move and resize it, and

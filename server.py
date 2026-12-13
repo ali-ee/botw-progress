@@ -41,7 +41,7 @@ CONTENT_TYPES = {
     '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 }
 # Bump when build_mapdata's output changes: existing installs then rebuild the map data (not the tiles).
-DATA_VERSION = 8   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops
+DATA_VERSION = 9   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops, 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots
 
 
 def have_assets():

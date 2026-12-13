@@ -29,6 +29,10 @@ ICONS = {
     'tech_lab': ('#2f6db0', '<path d="M5 16c3-5 7-7 11-7s8 2 11 7c-3 5-7 7-11 7s-8-2-11-7z"/><circle cx="16" cy="16" r="3.6" fill="#2f6db0"/><path d="M16 23v4" stroke-width="2"/>', W),
     # a horse's head (Malanya)
     'horse_god': ('#7c5aa6', '<path d="M11 25l1.5-7-3.5-1.5 2-5.5 5-4 2.5 1 4 6-2 1.5-3-2-1 4 2.5 7.5z"/>', W),
+    # places to use: a stable's roof and door, a Goddess Statue with her wings, a pot over the fire
+    'stable': ('#9a7442', '<path d="M5.5 16 16 7l10.5 9h-2.5v9h-15v-9z"/><path d="M13 25v-6a3 3 0 0 1 6 0v6z" fill="#9a7442"/>', W),
+    'goddess_statue': ('#5f86b8', '<circle cx="16" cy="8.5" r="3"/><path d="M16 12c-3 0-5 2-5.5 5l-1.5 9h14l-1.5-9c-.5-3-2.5-5-5.5-5z"/><path d="M9 14.5c-2-1.5-3.5-3.5-3.5-6 2.5.5 4.5 2 5.5 4z"/><path d="M23 14.5c2-1.5 3.5-3.5 3.5-6-2.5.5-4.5 2-5.5 4z"/>', W),
+    'cooking_pot': ('#c46a32', '<path d="M7 13h18c0 6-3.5 10-9 10s-9-4-9-10z"/><rect x="5" y="11" width="22" height="2.4" rx="1.2"/><path d="M12 9.5c0-2 1.5-2 1.5-4M16 9.5c0-2 1.5-2 1.5-4M20 9.5c0-2 1.5-2 1.5-4" stroke-width="1.4" fill="none" stroke-linecap="round"/>', W),
     # Link's last saved position
     'player': ('#e0a400', '<path d="M16 5l8 20-8-5-8 5z"/>', W),
 }

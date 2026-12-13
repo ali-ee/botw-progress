@@ -8,6 +8,7 @@ _Dynamic), the save-data flag list (GameData/gamedata.ssarc) and the names in Pa
 Each object carries the CRC32 of the save flag that says it's done (`completion_hash`).
 """
 import argparse
+import collections
 import json
 import re
 import sys
@@ -358,6 +359,100 @@ def memories(rf, objs, text, flags, photo_dir):
 ZORA_MONUMENT = re.compile(r'FldObj_RockZoraRelief_A_M_(\d\d)_ma')   # ZoraRelief_Check_NN: monument NN was read
 
 
+# ---- hints: how a chest is hidden, what keeps a shrine hidden or sealed. Keys, worded by the page (web/i18n
+# hint.chest.<key>, hint.shrine.<key>).
+def chest_hint(o, links):
+    """`links`: KorokPuzzles (who links to what). A chest stacked on a lookout tower, frozen (a Freeze link or an
+    IceWall), in an enemy camp (TBox_Field_Enemy, opens once the camp is cleared), or created when a dog digs
+    (Animal_Dog), a cracked wall (WallCrack) or breakable rocks (Obj_RockBroken) are dealt with; else buried
+    (IsInGround), for Magnesis unless it's a NoReaction chest (the DLC's EX treasure, the dogs')."""
+    u = o['UnitConfigName']
+    into = links.into.get(o['HashId'], ())
+    if u.startswith('TBox_Field_Enemy'):
+        return 'camp'
+    if any(link == 'StackLink' and s['UnitConfigName'].startswith('FldObj_EnemyLookout') for s, link in into):
+        return 'lookout'
+    if any(link == 'Freeze' or s['UnitConfigName'].startswith('IceWall') for s, link in into):
+        return 'ice'
+    sources = {s['UnitConfigName'] for s in links.sources(o['HashId'])[0]}
+    for prefix, key in (('Animal_Dog', 'dog'), ('WallCrack', 'wall'), ('Obj_RockBroken', 'rocks')):
+        if any(n.startswith(prefix) for n in sources):
+            return key
+    if (o.get('!Parameters') or {}).get('IsInGround') and 'NoReaction' not in u:
+        return 'buried'
+    return None
+
+
+# The parts of a shrine's entrance. The SP ones belong to a shrine that appears later; the parts wait for a save flag
+# (a LinkTag 'Create's them) when the shrine is hidden or sealed until something is done.
+SHRINE_PARTS = ('DgnObj_DungeonEntrance', 'DgnObj_EntranceShutter', 'DgnObj_EntranceElevator', 'DgnObj_WarpPoint',
+                'DgnObj_EntranceTerminal')
+
+
+class ShrineSeals:
+    """`seals(shrine marker)` -> (key, quest name or None) when the shrine is hidden or sealed: 'ice' (an IceWall
+    holds it), 'appears' / 'sealed_quest' (after a quest: the one whose steps set the flag the entrance waits for,
+    or whose name the flag starts with), 'hidden' / 'sealed' (by something else)."""
+
+    def __init__(self, rf, objs, links, text):
+        self.links = links
+        self.parts = [o for o in objs if o['UnitConfigName'].startswith(SHRINE_PARTS)]
+        pack = gamefiles.byml(rf.pack('Pack/TitleBG.pack', dlc=False)['Quest/QuestProduct.sbquestpack'])
+        self.quest_of_flag = {}
+        for q in pack:
+            for f in [st.get('NextFlag') for st in q.get('Steps', [])] + \
+                     [d.get('DependencyFlag') for d in q.get('StepDependencyFlags') or []]:
+                if f:
+                    self.quest_of_flag.setdefault(f, q['Name'])
+        self.quests = sorted((q['Name'] for q in pack), key=len, reverse=True)   # longest name first
+        self.text = text
+
+    def quest_name(self, flag):
+        qid = self.quest_of_flag.get(flag) or next((q for q in self.quests if flag.startswith(q + '_')), None)
+        return qid and self.text(f'QuestMsg/QL_{qid}').get(f'QL_{qid}_Name')
+
+    def __call__(self, m):
+        t = m['Translate']
+        parts = [o for o in self.parts if abs(o['Translate'][0] - t['X']) < 40 and abs(o['Translate'][2] - t['Z']) < 40]
+        into = [(s, link) for o in parts for s, link in self.links.into.get(o['HashId'], ())]
+        if any(s['UnitConfigName'].startswith('IceWall') for s, _ in into):
+            return 'ice', None
+        flags = collections.Counter((s.get('!Parameters') or {}).get('SaveFlag') for s, link in into
+                                    if link == 'Create' and s['UnitConfigName'].startswith('LinkTag'))
+        flags.pop(None, None)
+        if not flags:
+            return None, None
+        quest = self.quest_name(flags.most_common(1)[0][0])
+        later = any('SP' in o['UnitConfigName'] for o in parts)
+        if quest:
+            return ('appears' if later else 'sealed_quest'), quest
+        return ('hidden' if later else 'sealed'), None
+
+
+# Places to use, not to find (nothing in the save): Goddess Statues, cooking pots. A statue can be several actors, a
+# pot placed twice: actors closer than the last number (metres) are one place.
+SERVICES = (('TwnObj_GoddesStatue_', 'goddess_statues', 15), ('Item_CookSet', 'cooking_pots', 2))
+
+
+def services(objs, nearest_place):
+    out = {key: [] for _, key, _ in SERVICES}
+    for o in objs:
+        u, t = o['UnitConfigName'], o.get('Translate')
+        for prefix, key, same in SERVICES:   # (a prefix ending in _ takes every variant: TwnObj_GoddesStatue_A_02, ...)
+            if t is None or not (u == prefix or prefix.endswith('_') and u.startswith(prefix)):
+                continue
+            if any(_dist(t, q['_t']) < same for q in out[key]):
+                break
+            out[key].append({'_t': t, 'position': pos(t)})
+            break
+    for e in out['goddess_statues']:
+        e['subtitle'] = nearest_place(e['_t'])
+    for v in out.values():
+        for e in v:
+            del e['_t']
+    return out
+
+
 def build(extracted, out=OUT, lang='USen', log=print):
     rf = gamefiles.Romfs(extracted)
     raw, lang = messages(rf, lang)
@@ -395,9 +490,11 @@ def build(extracted, out=OUT, lang='USen', log=print):
 
     data = {k: [] for k in ('koroks', 'shrines', 'towers', 'divine_beasts', 'locations', 'great_fairies',
                             'hinoxes', 'taluses', 'moldugas', 'lynels', 'armor_chests', 'treasure_chests',
-                            'tech_labs', 'horse_gods', 'zora_monuments')}
+                            'tech_labs', 'stables', 'horse_gods', 'zora_monuments')}
 
     # ---- location markers: shrines, towers, Divine Beasts, villages, stables and other places
+    puzzles = KorokPuzzles(objs, rails)   # (who links to what: for the Korok puzzles, the chest and shrine hints)
+    seals = ShrineSeals(rf, objs, puzzles, text)
     seen = set()
     for m in static.get('LocationMarker', []) + static.get('LocationPointer', []):
         sf, mid, icon = m.get('SaveFlag'), m.get('MessageID'), m.get('Icon')
@@ -413,6 +510,11 @@ def build(extracted, out=OUT, lang='USen', log=print):
             sub = dungeons.get(f'{mid}_sub')
             if sub:
                 o['subtitle'] = sub
+            seal, quest = seals(m)
+            if seal:
+                o['seal'] = seal
+                if quest:
+                    o['seal_quest'] = quest
             data['shrines'].append(o)
         elif icon == 'Tower':
             seen.add(sf)
@@ -427,8 +529,8 @@ def build(extracted, out=OUT, lang='USen', log=print):
                                           'position': p, 'completion_hash': flag(f'Clear_{icon}')})
         elif (icon in PLACE_ICONS) and sf.startswith('Location_') and sf in flags:
             seen.add(sf)
-            # the Ancient Tech Labs (Hateno, Akkala) are their own category
-            data['tech_labs' if icon == 'Labo' else 'locations'].append(
+            # the Ancient Tech Labs (Hateno, Akkala) and the stables are their own categories
+            data['tech_labs' if icon == 'Labo' else 'stables' if icon == 'Hatago' else 'locations'].append(
                 {'internal_name': mid, 'display_name': name, 'position': p, 'completion_hash': crc(sf),
                  'kind': place_kind(m)})
     # a Divine Beast marker moves with the beast; the location marker with Clear_ is the one that counts
@@ -436,7 +538,6 @@ def build(extracted, out=OUT, lang='USen', log=print):
     data['towers'].sort(key=lambda o: o['internal_name'])
 
     # ---- Korok seeds: Static.smubin's KorokLocation list, with the hidden Korok's save flag
-    puzzles = KorokPuzzles(objs, rails)
     by_hash = puzzles.by_hash
     for k in static.get('KorokLocation', []):
         f = k.get('Flag')
@@ -481,8 +582,14 @@ def build(extracted, out=OUT, lang='USen', log=print):
             if u.startswith(prefix) and not u.endswith('R'):
                 f = flag(f'MainField_IsDefeat_{u}_{hid}')
                 if f is not None:
-                    data[key].append({'display_name': actor_name(u) or u, 'completion_hash': f,
-                                      'position': pos(t), 'actor': u})
+                    entry = {'display_name': actor_name(u) or u, 'completion_hash': f, 'position': pos(t), 'actor': u}
+                    # a Hinox's necklace: the weapons it drops (EquipItem1-5; Default: an empty slot)
+                    p = o.get('!Parameters') or {}
+                    worn = [p.get(f'EquipItem{i}') for i in range(1, 6)]
+                    worn = [n for n in (actor_name(w) for w in worn if w and w != 'Default') if n]
+                    if prefix == 'Enemy_Giant' and worn:
+                        entry['necklace'] = worn
+                    data[key].append(entry)
                 break
         if u.startswith('Enemy_Lynel'):
             data['lynels'].append({'display_name': actor_name(u) or 'Lynel', 'position': pos(t), 'actor': u})
@@ -493,6 +600,9 @@ def build(extracted, out=OUT, lang='USen', log=print):
             drop = (o.get('!Parameters') or {}).get('DropActor') or ''
             key = 'armor_chests' if drop.startswith('Armor_') else 'treasure_chests'
             entry = {'completion_hash': f, 'position': pos(t), 'actor': u}
+            hint = chest_hint(o, puzzles)
+            if hint:
+                entry['hint'] = hint
             if drop:
                 entry['display_name'] = actor_name(drop) or drop
                 entry['drop'] = drop
@@ -506,6 +616,13 @@ def build(extracted, out=OUT, lang='USen', log=print):
     data['zora_monuments'].sort(key=lambda o: o['number'])
     data = {k: [o for o in v if o.get('completion_hash') is not None or k in ('lynels', 'horse_gods')]
             for k, v in data.items()}
+    # (a statue is named after the town or spring it stands in: not after a shrine or tower next to it)
+    named = [(m['Translate'], places[m['MessageID']]) for m in static.get('LocationMarker', []) + static.get('LocationPointer', [])
+             if places.get(m.get('MessageID') or '') and m.get('Icon') not in ('Dungeon', 'Tower')]
+
+    def nearest(t, among):
+        return min(among, key=lambda p: (p[0]['X'] - t[0]) ** 2 + (p[0]['Z'] - t[2]) ** 2)[1] if among else None
+    data.update(services(objs, lambda t: nearest(t, named)))
     data['memories'] = memories(rf, objs, text, flags, Path(out).parent / 'memories')
     data['region_names'] = region_names(rf, places)   # text on the map, not markers: nothing to track
     data['meta'] = {'lang': lang, 'built': int(time.time())}   # (built: a new URL for the memory photos after a rebuild)

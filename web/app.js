@@ -68,6 +68,7 @@ const CATS = [
   { key: 'divine_beast', data: 'divine_beasts', label: t('cat.divine_beast'), icon: 'divine_beast', group: t('group.places'), on: true, phone: true },
   { key: 'great_fairy', data: 'great_fairies', label: t('cat.great_fairy'), icon: 'great_fairy', group: t('group.places'), on: true },
   { key: 'location', data: 'locations', label: t('cat.location'), icon: 'location', group: t('group.places') },
+  { key: 'stable', data: 'stables', label: t('cat.stable'), icon: 'stable', group: t('group.places'), on: true },
   { key: 'tech_lab', data: 'tech_labs', label: t('cat.tech_lab'), icon: 'tech_lab', group: t('group.places'), on: true },
   // Malanya brings back a horse that died: a place to go, nothing to complete
   { key: 'horse_god', data: 'horse_gods', label: t('cat.horse_god'), icon: 'horse_god', group: t('group.places'), on: true, track: false, note: 'pop.horse_god' },
@@ -81,6 +82,9 @@ const CATS = [
   { key: 'armor_chest', data: 'armor_chests', label: t('cat.armor_chest'), icon: 'armor_chest', group: t('group.chests'), on: true },
   // ~1,300 chests: off unless asked for
   { key: 'treasure_chest', data: 'treasure_chests', label: t('cat.treasure_chest'), icon: 'treasure_chest', group: t('group.chests'), size: 20 },
+  // places to use, not to find: nothing to track, never a ? in spoiler-free mode (the stables are Places: discovered)
+  { key: 'goddess_statue', data: 'goddess_statues', label: t('cat.goddess_statue'), icon: 'goddess_statue', group: t('group.services'), track: false, service: true },
+  { key: 'cooking_pot', data: 'cooking_pots', label: t('cat.cooking_pot'), icon: 'cooking_pot', group: t('group.services'), size: 20, track: false, service: true },
 ];
 // Not a marker layer, but switched on and off in the legend the same way (its key in state.off): place names
 const NAMES = 'names';
@@ -248,7 +252,7 @@ const scaleIcons = () => {
 // LABEL_ZOOM[n - 1] on). Locations by their kind (build_mapdata.place_kind), plus shrines, towers and Divine Beasts.
 const LABEL_ZOOM = [-0.75, 0.5, 1.5, 2.5];
 const LABEL_TIER = { Village: 1, Castle: 1, Hatago: 2, Labo: 2, CheckPoint: 2, StartPoint: 2, Spot: 3, Detail: 4 };
-const LABEL_CATS = { divine_beast: 1, tower: 2, tech_lab: 2, shrine: 3, location: o => LABEL_TIER[o.kind] || 0 };
+const LABEL_CATS = { divine_beast: 1, tower: 2, stable: 2, tech_lab: 2, shrine: 3, location: o => LABEL_TIER[o.kind] || 0 };
 // The game map's names for regions, lakes, mountains and forests (build_mapdata.region_names), by the game's ShowLevel:
 // [from, below] this map's zoom. The 8 regions only on the zoomed-out map, like the game; they win over other names
 // there (rank 0), the rest give way to the place names (rank 5).
@@ -429,7 +433,7 @@ const SINGULAR = Object.fromEntries(['korok', 'hinox', 'talus', 'molduga', 'lyne
 // what "done" means, per layer (default: Done / Not yet)
 const DONE_WORDS = Object.fromEntries(['korok', 'tower', 'divine_beast', 'location', 'great_fairy', 'hinox', 'talus', 'molduga',
   'armor_chest', 'treasure_chest', 'memory', 'zora_monument'].map(k => [k, [t(`done.${k}.yes`), t(`done.${k}.no`)]]));
-DONE_WORDS.tech_lab = DONE_WORDS.location;
+DONE_WORDS.tech_lab = DONE_WORDS.stable = DONE_WORDS.location;
 function objName(cat, o) {
   if (o.drop) return SINGULAR[cat.key] || cat.label;   // chests: named by what's inside, in the popup
   // memories and monuments: numbered in the game's order (the album's, the monuments' own)
@@ -445,7 +449,7 @@ const stackNote = o => o.drop ? o.display_name || o.drop : t('stack.height', { h
 function popupRows(cat, o, done, found) {
   const p = o.position;
   const [yes, no] = DONE_WORDS[cat.key] || [t('done.yes'), t('done.no')];
-  const status = cat.track === false
+  const status = cat.service ? '' : cat.track === false
     ? `<div class="row">${esc(t(cat.note || 'pop.lynel'))}</div>`
     : `<div class="row">${esc(t('pop.status'))} <span class="st ${done ? 'yes' : found ? 'found' : 'no'}">${esc(done ? yes : found ? t('pop.found') : no)}</span></div>`;
   let extra = o.drop ? `<div class="row">${esc(t('pop.contains', { item: o.display_name || o.drop }))}</div>`
@@ -453,6 +457,10 @@ function popupRows(cat, o, done, found) {
   // a Captured Memory: its photo from the Sheikah Slate album (copied from the game files at setup)
   if (o.photo) extra += `<img class="pop-photo" src="/assets/memories/${encodeURIComponent(o.photo)}?v=${(state.data.meta || {}).built || 0}" alt="" loading="lazy">`
     + (o.place ? `<div class="row">${esc(t('pop.photo', { place: o.place }))}</div>` : '');
+  // how to get at it, from the game files (build_mapdata.chest_hint, ShrineSeals): only while it's still to do
+  if (o.hint && !done) extra += `<div class="row hint">${esc(t('hint.chest.' + o.hint))}</div>`;
+  if (o.seal && !done) extra += `<div class="row hint">${esc(t('hint.shrine.' + o.seal, { quest: o.seal_quest || '' }))}</div>`;
+  if (o.necklace) extra += `<div class="row">${esc(t('pop.necklace', { items: o.necklace.join(', ') }))}</div>`;
   return `<div class="row">${esc(cat.label)}</div>${extra}
     ${status}
     <div class="row">x ${Math.round(p.x)} · y ${Math.round(p.y)} · z ${Math.round(p.z)}</div>`;
@@ -569,7 +577,7 @@ function render() {
       if (o.last && !twelve && !flags[i]) return;
       const isDone = !!flags[i];
       const isFound = !isDone && !!found[i];
-      const hidden = state.mystery && !isDone && !isFound;
+      const hidden = state.mystery && !cat.service && !isDone && !isFound;
       if (hidden ? unkOff : catOff) return;
       if (state.mode === 'missing' && isDone) return;
       if (state.mode === 'done' && !isDone) return;
@@ -691,6 +699,7 @@ function renderLegend() {
     const found = (state.progress && state.progress.found) || {};
     let left = 0;
     for (const cat of CATS) {
+      if (cat.service) continue;
       const d = done[cat.key] || [], f = found[cat.key] || [];
       (state.data[cat.data] || []).forEach((o, i) => { if (!d[i] && !f[i]) left++; });
     }

@@ -160,6 +160,7 @@ select, input[type=search] {
 .pop h3 { margin: 0 0 4px; font-size: 14px; color: var(--gold); }
 .pop .row { color: var(--muted); font-size: 12px; }
 .pop .st { font-weight: 600; }
+.pop .row.hint { color: #e9d9a6; font-style: italic; }   /* how to get at a chest or shrine */
 .pop.wide { min-width: 240px; }
 .pop-photo { display: block; width: 240px; max-width: 100%; border-radius: 6px; margin: 6px 0 4px; }   /* a memory's album photo */
 .pop .st.yes { color: var(--done); }
