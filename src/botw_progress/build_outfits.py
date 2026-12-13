@@ -20,7 +20,7 @@ import unicodedata
 from pathlib import Path
 
 from . import gamefiles
-from .build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
+from .build_mapdata import Text, crc, game_flags, messages, placed_actors, static_doc
 from .paths import ASSETS
 
 OUT = ASSETS / 'outfits.json'
@@ -99,7 +99,9 @@ def write_icons(rf, pieces, out_dir, log):
     """The inventory picture of each piece (UI/StockItem/<actor>.sbitemico: BFRES with one RGBA texture; dyed
     colours are separate <actor>.NN files and left out) as <piece id>.webp. Sets piece['icon'] when written."""
     import io
+
     from PIL import Image
+
     from . import maptiles
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -128,7 +130,6 @@ def write_icons(rf, pieces, out_dir, log):
 
 def shop_lists(rf, log):
     """{shop actor: [(item, look_get_flag, adjust_price), ...]} from every NPC's .bshop."""
-    names = {crc(s): s for s in ('Header', 'TableNum', 'ColumnNum')}
     out = {}
     packs = sorted(rf.base.glob('Actor/Pack/Npc_*.sbactorpack')) + sorted(rf.base.glob('Actor/Pack/NPC_*.sbactorpack'))
     for a in rf.aoc:
@@ -210,7 +211,9 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
     marker_pos = {mid: pt for mid, _, pt, _ in markers}
 
     def place(pt):
-        d2 = lambda m: (m[2][0] - pt[0]) ** 2 + (m[2][2] - pt[2]) ** 2
+        def d2(m):
+            return (m[2][0] - pt[0]) ** 2 + (m[2][2] - pt[2]) ** 2
+
         towns = [m for m in markers if m[3] and d2(m) < 350 ** 2]
         best = min(towns or markers, key=d2, default=None)
         return best[1] if best else ''
@@ -290,8 +293,8 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         if not o['UnitConfigName'].startswith('Mannequin_'):
             continue
         item = (o.get('!Parameters') or {}).get('EquipArmorName1')
-        keeper = next((by_hash.get(l.get('DestUnitHashId')) for l in o.get('LinksToObj') or []
-                       if l.get('DefinitionName') == 'ForSale'), None)
+        keeper = next((by_hash.get(link.get('DestUnitHashId')) for link in o.get('LinksToObj') or []
+                       if link.get('DefinitionName') == 'ForSale'), None)
         if item and keeper:
             shop(keeper['UnitConfigName'], item, points=npc_at.get(keeper['UnitConfigName'].lower(), [])[:3] or [p3(o['Translate'])])
 

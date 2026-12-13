@@ -77,16 +77,21 @@ def decode_texture(data, i):
     ptrs = struct.unpack_from('<Q', data, i + 0x70)[0]
     mip0 = struct.unpack_from('<Q', data, ptrs)[0]
     brtd = data.find(b'BRTD')
-    if 0 <= brtd and mip0 < brtd:   # not relocated (BNTX inside BFRES): relative to the BRTD data
+    if brtd >= 0 and mip0 < brtd:   # not relocated (BNTX inside BFRES): relative to the BRTD data
         mip0 += brtd + 0x10
     kind = fmt >> 8
     if kind in ASTC_BLOCKS:
         bw, bh = ASTC_BLOCKS[kind]
-        bpp, decode = 16, lambda raw: texture2ddecoder.decode_astc(raw, width, height, bw, bh)
+        bpp = 16
+
+        def decode(raw):
+            return texture2ddecoder.decode_astc(raw, width, height, bw, bh)
     elif kind in BC_FORMATS:
         bw = bh = 4
         bpp, fn = BC_FORMATS[kind]
-        decode = lambda raw: getattr(texture2ddecoder, fn)(raw, width, height)
+
+        def decode(raw):
+            return getattr(texture2ddecoder, fn)(raw, width, height)
     elif kind == 0x0B:   # R8G8B8A8, uncompressed (the inventory icons, UI/StockItem/*.sbitemico)
         bw = bh = 1
         bpp = 4
@@ -135,7 +140,9 @@ def _pieces(lod, col, row):
 def draw_tile(src, dest_dir, lod, col, row):
     """Decode one .sbmaptex and save it (or its pieces) as WebP in dest_dir. Runs in a worker process."""
     from pathlib import Path
+
     from PIL import Image
+
     from . import gamefiles
     dest_dir = Path(dest_dir)
     data = gamefiles.yaz0(Path(src).read_bytes())

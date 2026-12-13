@@ -30,7 +30,7 @@ def draw():
                   fill=PAPER[i])
     outline = [(xs[i], top + (0 if i % 2 == 0 else fold)) for i in range(5)] + \
               [(xs[i], bottom + (0 if i % 2 == 0 else fold)) for i in range(4, -1, -1)]
-    d.line(outline + [outline[0]], fill=INK, width=14, joint='curve')
+    d.line([*outline, outline[0]], fill=INK, width=14, joint='curve')
 
     # contour hints
     d.arc((230, 330, 470, 520), 200, 340, fill=(190, 168, 120), width=12)

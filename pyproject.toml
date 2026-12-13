@@ -20,6 +20,9 @@ botw-progress = "botw_progress.server:run"
 
 [dependency-groups]
 build = ["pyinstaller>=6.10"]
+dev = [
+    "ruff>=0.17.7",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14"]
@@ -28,3 +31,18 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 # The import name (src/botw_progress), not the one uv would make from the project name.
 module-name = "botw_progress"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# pycodestyle, Pyflakes, import order, pyupgrade, bugbear, comprehensions, simplify, Ruff's own.
+select = ["E", "W", "F", "I", "UP", "B", "C4", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# The icons are SVG path data, one icon a line.
+"tools/make_icons.py" = ["E501"]
+
+[tool.ruff.format]
+quote-style = "single"

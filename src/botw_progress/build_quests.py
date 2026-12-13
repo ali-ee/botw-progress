@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from . import gamefiles
-from .build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
+from .build_mapdata import Text, crc, game_flags, messages, placed_actors, static_doc
 from .paths import ASSETS
 
 OUT = ASSETS / 'quests.json'

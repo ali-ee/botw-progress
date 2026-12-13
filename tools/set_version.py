@@ -1,4 +1,5 @@
-"""Write the release version into src/botw_progress/paths.py, pyproject.toml and uv.lock before a build (the release workflow runs it).
+"""Write the release version into src/botw_progress/paths.py, pyproject.toml and uv.lock before a build (the release
+workflow runs it).
 
     python tools/set_version.py 0.5.0
 """

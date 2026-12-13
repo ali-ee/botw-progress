@@ -90,7 +90,8 @@ def static_doc(rf):
 
 def placed_actors(rf, log=print, rails=None):
     """Every actor placed in the 80 MainField sections. The DLC's copies of a section win over the base game's.
-    Pass a dict as `rails` to also get the sections' rails by HashId (the paths moving things follow) in the same read."""
+    Pass a dict as `rails` to also get the sections' rails by HashId (the paths moving things follow) in the same
+    read."""
     titlebg = rf.pack('Pack/TitleBG.pack', dlc=False)
     aoc = rf.pack('Pack/AocMainField.pack') if rf.exists('Pack/AocMainField.pack') else {}
     objs = []
@@ -149,7 +150,7 @@ SOURCE_TYPES = (   # (actor linked to the Korok, or watched by an ActorObserverT
 )
 OFFERINGS = ('Item_Fruit_', 'Item_Boiled', 'Item_Ore_')   # watched next to an Obj_KorokPlate_A: an offering plate
 FRUIT_TREES = ('Obj_TreeApple', 'Obj_TreeCactusMini', 'Obj_TreeDorian', 'Obj_TreePalm')   # or a tree missing its fruit
-NEARBY = ('FldObj_KorokPinwheel', 'Obj_KorokPlate', 'Obj_Plant_KorokColor') + FRUIT_TREES   # looked up by position
+NEARBY = ('FldObj_KorokPinwheel', 'Obj_KorokPlate', 'Obj_Plant_KorokColor', *FRUIT_TREES)  # looked up by position
 FLOWER = 'Obj_Plant_Korok_A'
 
 
@@ -439,7 +440,7 @@ def services(objs, nearest_place):
     for o in objs:
         u, t = o['UnitConfigName'], o.get('Translate')
         for prefix, key, same in SERVICES:   # (a prefix ending in _ takes every variant: TwnObj_GoddesStatue_A_02, ...)
-            if t is None or not (u == prefix or prefix.endswith('_') and u.startswith(prefix)):
+            if t is None or not (u == prefix or (prefix.endswith('_') and u.startswith(prefix))):
                 continue
             if any(_dist(t, q['_t']) < same for q in out[key]):
                 break

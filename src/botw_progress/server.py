@@ -8,6 +8,7 @@ save/, found automatically when possible), then it draws the map and builds the 
 from your own game files.
 """
 import argparse
+import contextlib
 import json
 import mimetypes
 import os
@@ -27,8 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import gamelang
-from . import savefile
+from . import gamelang, savefile
 from .paths import APP_NAME, ASSETS, CONFIG, DATA, FROZEN, GAME_EXE, LOG, PORTABLE, PORTABLE_NOTE, VERSION, WEB, WINDOWS
 
 APP_ID = 'botw-progress-map'
@@ -42,7 +42,11 @@ CONTENT_TYPES = {
 }
 # Bump when what build_mapdata, build_quests or build_outfits write changes: existing installs then rebuild their
 # data (not the tiles).
-DATA_VERSION = 11   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops, 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json), 11: dragons
+# 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and
+# variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops,
+# 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json),
+# 11: dragons
+DATA_VERSION = 11
 
 
 def have_assets():
@@ -747,15 +751,14 @@ class State:
     def build_icons(self, romfs=None):
         """Map icons from the game files (a second or so). The app's own icons are used when this fails."""
         try:
-            from . import build_icons
-            from . import gamefiles
+            from . import build_icons, gamefiles
             rf = romfs or gamefiles.Romfs(Path(self.install['path']) / 'extracted')
             build_icons.build(rf, ASSETS / 'gameicons', log=print)
         except Exception:
             traceback.print_exc()
 
-    UI_PREFS = {'off', 'known', 'mode', 'layer', 'tab', 'slot', 'qmode', 'qtargets', 'qstarts', 'qsecrets', 'qopen', 'omode', 'oopen',
-                'mystery', 'updateSkip', 'live'}
+    UI_PREFS = frozenset({'off', 'known', 'mode', 'layer', 'tab', 'slot', 'qmode', 'qtargets', 'qstarts', 'qsecrets', 'qopen', 'omode', 'oopen',
+                'mystery', 'updateSkip', 'live'})
 
     def set_prefs(self, values):
         """View settings of the page (legend, filters, layer, tab, ...), kept in config.json so they survive
@@ -809,9 +812,7 @@ class State:
             if not info.get('game'):
                 raise RuntimeError('No Savage Wind game files (extracted/romfs) in this folder.')
             romfs = Path(info['path']) / 'extracted'
-            from . import gamefiles
-            from . import maptiles
-            from . import build_mapdata
+            from . import build_mapdata, gamefiles, maptiles
             rf = gamefiles.Romfs(romfs)
             lang = self.effective_lang()
             if lang not in gamelang.available(rf):
@@ -943,7 +944,7 @@ def pick_folder(initial=None):
                 raise
             print(f'No folder window: {e}')
             raise ValueError('Could not open a folder window here. Install zenity or kdialog, or start the app '
-                             'with BOTW_DIR=/path/to/your/savagewind-data-folder.')
+                             'with BOTW_DIR=/path/to/your/savagewind-data-folder.') from e
         root.withdraw()
         root.attributes('-topmost', True)
         try:
@@ -970,7 +971,7 @@ def pick_game_file(initial=None):
         except Exception as e:
             if WINDOWS:
                 raise
-            raise ValueError(f'Could not open a file window here ({e}). Install zenity or kdialog.')
+            raise ValueError(f'Could not open a file window here ({e}). Install zenity or kdialog.') from e
         root.withdraw()
         root.attributes('-topmost', True)
         kinds = [('Savage Wind', 'savagewind.exe *.cmd *.bat'), ('All files', '*.*')] if WINDOWS else \
@@ -1020,7 +1021,10 @@ def unbundled_env(env, bundle):
     env = dict(env)
     if not bundle:
         return env
-    same = lambda d: os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.abspath(bundle))
+
+    def same(d):
+        return os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.abspath(bundle))
+
     env['PATH'] = os.pathsep.join(d for d in env.get('PATH', '').split(os.pathsep) if d and not same(d))
     if 'LD_LIBRARY_PATH_ORIG' in env:
         env['LD_LIBRARY_PATH'] = env.pop('LD_LIBRARY_PATH_ORIG')
@@ -1119,7 +1123,7 @@ class Game:
                     cls.proc = subprocess.Popen(cmd, cwd=str(exe.parent), env=env, stdin=subprocess.DEVNULL,
                                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
             except OSError as e:
-                raise ValueError(f'Could not start {exe.name}: {e}')
+                raise ValueError(f'Could not start {exe.name}: {e}') from e
         return cls.status(state)
 
 
@@ -1478,7 +1482,7 @@ def main():
     # No console window (Windows exe, Linux binary started from the desktop): keep a log next to the data.
     if FROZEN and not (sys.stdout and sys.stdout.isatty()):
         DATA.mkdir(parents=True, exist_ok=True)
-        sys.stdout = sys.stderr = open(LOG, 'a', encoding='utf-8', buffering=1)
+        sys.stdout = sys.stderr = open(LOG, 'a', encoding='utf-8', buffering=1)  # noqa: SIM115 (open while the app runs)
     print(f'--- {APP_NAME} {VERSION} starting {time.ctime()}')
 
     browse_host = 'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host
@@ -1525,10 +1529,8 @@ def main():
 
 
 def serve(srv):
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         srv.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
 
 def run_window(srv, url):

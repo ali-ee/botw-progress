@@ -14,8 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from . import gamefiles
-from . import maptiles
+from . import gamefiles, maptiles
 from .paths import ASSETS
 
 VERSION = 1  # bump when the icon set or its drawing changes: the app then rebuilds it
@@ -51,8 +50,8 @@ def _fit(img, box):
     # crop to what's visible; masks have faint noise around the glyph, so ignore near-transparent pixels
     visible = img.getchannel('A').point(lambda v: 255 if v > 100 else 0).getbbox()
     if visible:  # keep a little of the soft edge
-        l, t, r, b = visible
-        visible = (max(l - 2, 0), max(t - 2, 0), min(r + 2, img.width), min(b + 2, img.height))
+        left, t, r, b = visible
+        visible = (max(left - 2, 0), max(t - 2, 0), min(r + 2, img.width), min(b + 2, img.height))
     img = img.crop(visible or (0, 0, *img.size))
     scale = box / max(img.size)   # up or down: some glyphs are only ~25 px in their texture
     img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
