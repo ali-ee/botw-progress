@@ -10,8 +10,8 @@ uv run botw-progress    # opens the app window (or http://localhost:8788/) and w
 ```
 
 The code is the `botw_progress` package in `src/botw_progress/` (the page in its `web/` folder). The `botw-progress`
-command is defined in `pyproject.toml` (`[project.scripts]`); `uv run python -m botw_progress` starts the same app. Running from source keeps its data (`assets/`, settings,
-log) in the repository folder.
+command is defined in `pyproject.toml` (`[project.scripts]`); `uv run python -m botw_progress` starts the same app.
+Running from source keeps its data (`assets/`, settings, log) in the repository folder.
 
 Options: `--save-dir DIR` reads saves from another folder (one with `<slot>/game_data.sav`), `--port`, `--browser`,
 `--no-browser`. `BOTW_DIR` points the folder search at your Savage Wind data folder.
@@ -77,16 +77,22 @@ messages, so write them as [Conventional Commits](https://www.conventionalcommit
 | `feat: …` | minor version |
 | `fix: …`, `perf: …` | patch |
 | `feat!: …` or a `BREAKING CHANGE:` footer | major |
-| `docs:`, `chore:`, `ci:`, `refactor:`, `test:`, `build:` | none |
+| `docs:`, `style:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:` | none |
 
-On every push to `main`, `.github/workflows/release.yml` works out the next version, builds both apps with it
-(`tools/set_version.py` writes it into `src/botw_progress/paths.py`, `pyproject.toml` and `uv.lock`), then semantic-release:
+Every commit since the last release is in its notes and in `CHANGELOG.md`, under a heading for its type (Features,
+Bug Fixes, Documentation, Build System...), so the commits that make no release of their own still show in the next
+one. A `#12` in a message links to this repository's issue 12; name an issue elsewhere (upstream) by its full URL.
 
-- adds the release's changes to [`CHANGELOG.md`](../CHANGELOG.md) and commits it to `main` as
+On every push to `main`, `.github/workflows/release.yml` works out the next version, builds the apps with it
+(`tools/set_version.py` writes it into `src/botw_progress/paths.py`, `pyproject.toml` and `uv.lock`), then
+semantic-release:
+
+- adds the release's changes to [`CHANGELOG.md`](../CHANGELOG.md), writes the version into `pyproject.toml`,
+  `uv.lock` and `src/botw_progress/paths.py` (`tools/set_version.py`), and commits them to `main` as
   `chore(release): <version> [skip ci]`;
-- tags that commit `v<version>` and publishes the GitHub release with both files;
+- tags that commit `v<version>` and publishes the GitHub release with the files;
 - appends the downloads and documentation links from `tools/release_notes.py` to the release page.
 
-Don't tag by hand and don't edit `CHANGELOG.md`. After a release, `git pull --rebase` before pushing again: `main`
-has the changelog commit. The version in `paths.py` and `pyproject.toml` is only set in the build; the one committed
-(0.4.1) is what running from source shows.
+Don't tag by hand, and don't edit `CHANGELOG.md` or the version in `pyproject.toml`, `uv.lock` or `paths.py`: the
+release commit keeps them at the latest release, which is also what running from source shows. After a release,
+`git pull --rebase` before pushing again: `main` has the release commit.

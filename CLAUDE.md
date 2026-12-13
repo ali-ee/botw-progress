@@ -54,7 +54,9 @@ app for the docs, never data the app reads.
   a `BREAKING CHANGE:` footer a major one; `docs:`, `style:`, `refactor:`, `test:`, `build:`, `ci:` and `chore:`
   make no release.
 - The subject says what changes for the player in plain words (`feat: your own map markers`), lower case, no full
-  stop; the body says why and anything a reviewer needs. Name upstream issues where they apply (`(upstream #11)`).
+  stop; the body says why and anything a reviewer needs. Name an upstream issue in the body by its full URL
+  (`https://github.com/phatnguyen-v1/botw-progress/issues/11`): the changelog links every `#11` to this repository's
+  own issue 11, even written as `owner/repo#11`.
 - One change per commit: a feature with its tests, docs and screenshot together; formatting-only changes in their own
   `style:` commit; moves (`git mv`) apart from edits, so history follows the files.
 
@@ -63,6 +65,8 @@ app for the docs, never data the app reads.
 - `README.md` stays short (what it is, features in a line each, get started, links, thanks); the detail goes in
   `docs/` (`features.md`, `live.md`, `how-it-works.md`, `development.md`, `forks.md`).
 - `CHANGELOG.md` is written by semantic-release from the commit messages: never edit it by hand.
+- The version (`pyproject.toml`, `uv.lock`, `src/botw_progress/paths.py`) is written by the release commit with the
+  changelog (`tools/set_version.py`): never change it by hand.
 - Every feature a player sees is documented in the same change: a line in the README's feature list, its section in
   `docs/features.md` (or `docs/live.md` for live position, target and teleport) saying what it does and how to use
   it, and a screenshot.

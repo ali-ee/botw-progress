@@ -4,7 +4,8 @@ name: Release
 # version (feat: minor, fix/perf: patch, a ! or BREAKING CHANGE: major; docs, chore, ci... no release). If there is
 # one, the apps are built with that version in paths.py (botw-progress.spec, one job per system: Windows, Linux
 # x86_64 and aarch64 with their AppImages, macOS), and then semantic-release adds the commits' changes to
-# CHANGELOG.md and commits it to main ("chore(release): <version> [skip ci]"), tags that commit, publishes the GitHub
+# CHANGELOG.md, writes the version into pyproject.toml, uv.lock and paths.py (tools/set_version.py), commits them to
+# main ("chore(release): <version> [skip ci]"), tags that commit, publishes the GitHub
 # release with the files attached, and appends the downloads and docs (tools/release_notes.py --append, with gh).
 # Experimental builds (Linux aarch64, macOS) that fail leave their file out instead of stopping the release.
 # workflow_dispatch builds the files as workflow artifacts and releases only if the commits call for it.
