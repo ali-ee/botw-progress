@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.0](https://github.com/coenraadhuman/botw-progress/compare/v1.6.0...v1.7.0) (2026-12-13)
+
+### Features
+
+* your own map markers (upstream [#11](https://github.com/coenraadhuman/botw-progress/issues/11)) ([dab91e5](https://github.com/coenraadhuman/botw-progress/commit/dab91e5031c7a7783909936d5ddb667c8c98d5ef))
+
 ## [1.6.0](https://github.com/coenraadhuman/botw-progress/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 ### Features
