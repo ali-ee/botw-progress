@@ -19,8 +19,9 @@ Options: `--save-dir DIR` reads saves from another folder (one with `<slot>/game
 Packages: `uv add <package>` (or `uv remove`) changes `pyproject.toml` and `uv.lock` together; commit both.
 `uv lock --upgrade` moves the pins to the newest versions.
 
-Before committing, run the checks (settings in `pyproject.toml`); the Check workflow runs the same on every push
-and pull request:
+Before committing, run the checks (settings in `pyproject.toml`). The Check workflow runs the same on every pull
+request and, on every push to `main`, as the first job of the release workflow: nothing is built or released unless
+they pass.
 
 ```
 uv run ruff check --fix     # lint (Ruff)
