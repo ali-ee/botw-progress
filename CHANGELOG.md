@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/coenraadhuman/botw-progress/compare/v1.7.1...v1.8.0) (2026-12-13)
+
+### Features
+
+* let other devices add and edit your markers, if you allow it ([e21f268](https://github.com/coenraadhuman/botw-progress/commit/e21f2684e532c9f4b555bd026eb98e9095213ae2))
+* rebuild the map data from Settings ([ea31138](https://github.com/coenraadhuman/botw-progress/commit/ea31138cd23a8bf6bc3db774edcaa9f2175ab97a))
+
 ## [1.7.1](https://github.com/coenraadhuman/botw-progress/compare/v1.7.0...v1.7.1) (2026-12-13)
 
 ### Performance Improvements
