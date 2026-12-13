@@ -3,15 +3,14 @@
 ## Run from source
 
 Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). It gets the Python in `.python-version` and
-the packages in `pyproject.toml` (pinned in `uv.lock`) into `.venv` on the first run. Double-click `start.bat`
-(Linux: `sh start.sh`), or:
+the packages in `pyproject.toml` (pinned in `uv.lock`) into `.venv` on the first run. In the repository folder:
 
 ```
 uv run botw-progress    # opens the app window (or http://localhost:8788/) and walks you through setup
 ```
 
-The code is the `botw_progress` package in `src/botw_progress/` (the page in its `web/` folder); `uv run botw-progress`
-and `uv run python -m botw_progress` start the same app. Running from source keeps its data (`assets/`, settings,
+The code is the `botw_progress` package in `src/botw_progress/` (the page in its `web/` folder). The `botw-progress`
+command is defined in `pyproject.toml` (`[project.scripts]`); `uv run python -m botw_progress` starts the same app. Running from source keeps its data (`assets/`, settings,
 log) in the repository folder.
 
 Options: `--save-dir DIR` reads saves from another folder (one with `<slot>/game_data.sav`), `--port`, `--browser`,
