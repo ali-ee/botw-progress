@@ -179,6 +179,7 @@ select, input[type=search] {
 .stack .si .unk { background: #3a3f46; border: 1.5px solid #c9c2ae; color: #f1ead6; }
 .stack .si .q { background: radial-gradient(circle, #ffe9a8 0 30%, #e3c27a 31% 55%, rgba(227,194,122,.25) 56%); }
 .stack .si .s { background: #7fb8ff; color: #0b1520; border-radius: 50% 50% 50% 3px; }
+.stack .si .g { background: #c79bff; color: #1d1030; }
 .stack .si .o { background: #c9a6f0; color: #1a0f26; border-radius: 50% 50% 50% 3px; }
 .stack .nm { flex: 1; min-width: 0; font-size: 13px; }
 .stack .sd { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-right: 4px; }
@@ -248,6 +249,14 @@ body.tab-quests .view-map, body.tab-outfits .view-map { display: none !important
 .panel-foot.view-quests { flex-direction: column; align-items: flex-start; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .dot.gold { background: #e3c27a; }
+.dot.violet { background: #c79bff; }
+/* a quest's hidden goal (Quests tab: hidden quest goals) */
+.gmk { width: 22px !important; height: 22px !important; margin: -11px 0 0 -11px !important; border-radius: 50%;
+  background: #c79bff; color: #1d1030; font-weight: 800; font-size: 14px; line-height: 22px; text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.7), 0 0 0 2px rgba(29,16,48,.6); }
+.gmk.focus { animation: pulse-violet 1.2s ease-out 3; }
+@keyframes pulse-violet { 0% { box-shadow: 0 0 0 0 rgba(199,155,255,.9); } 100% { box-shadow: 0 0 0 18px rgba(199,155,255,0); } }
+.quest .goto.goal { border-color: #c79bff; color: #c79bff; margin-left: 4px; }
 .dot.blue { background: #7fb8ff; }
 .smk { width: 22px !important; height: 22px !important; border-radius: 50% 50% 50% 4px; transform-origin: center;
   background: #7fb8ff; color: #0b1520; font-weight: 800; font-size: 14px; line-height: 22px; text-align: center;

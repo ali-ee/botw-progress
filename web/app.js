@@ -151,6 +151,7 @@ const state = {
   qmode: store.get('qmode', 'active'),
   qtargets: store.get('qtargets', true),
   qstarts: store.get('qstarts', false),
+  qsecrets: store.get('qsecrets', false),   // hidden quest goals: spoilers, off until asked for
   // Spoiler-free: everything not found yet is a plain "?" (no type, name or Korok route), see render()
   mystery: store.get('mystery', false),
   quests: null,      // definitions from /data/quests.json
@@ -772,6 +773,13 @@ function qStatus(q) {
 const qStep = (q, name) => q.steps.find(s => s.name === name);
 // where to go for an active quest: the places of the step after the one reached
 const targetPoints = q => { const s = qStep(q, rawStatus(q)[3]); return (s && s.points) || []; };
+// Hidden goal of the step to do (build_quests.goal_finder): where the game sets what the step waits for but doesn't
+// pin it (a riddle's treasure, a shrine that appears). Spoilers: only with the toggle on.
+const secretPoints = q => {
+  if (!state.qsecrets || qStatus(q)[0] !== 'active') return [];
+  const s = qStep(q, rawStatus(q)[3]);
+  return (s && s.goal) || [];
+};
 const humanize = s => s.replace(/_/g, ' ').replace(/([a-z])([A-Z0-9])/g, '$1 $2');
 
 const questName = id => (state.quests.find(q => q.id === id) || {}).name || humanize(id);
@@ -809,8 +817,9 @@ function questText(q) {
   }
   const s = qStep(q, step);
   if (st === 'done') return { label: t('quest.completed'), text: s ? s.text : '' };
-  const pts = targetPoints(q);
-  return { label: t('quest.inProgress'), text: (s && s.text) || '', points: pts, goto: pts.length ? t('goto.step') : '', kind: 'target' };
+  const pts = targetPoints(q), goal = secretPoints(q);
+  return { label: t('quest.inProgress'), text: (s && s.text) || '', points: pts, goto: pts.length ? t('goto.step') : '', kind: 'target',
+    goal, gotoGoal: goal.length ? t('goto.goal') : '' };
 }
 
 function renderQuests() {
@@ -846,7 +855,8 @@ function renderQuests() {
         <div class="body"><div class="step">${esc(t.label)}</div>
         ${t.need ? `<div class="need">${esc(t.need)}</div>` : ''}${t.text ? `<div class="txt">${esc(t.text)}</div>` : ''}
         ${t.hint ? `<div class="hint">${esc(t.hint)}</div>` : ''}
-        ${t.goto ? `<button class="goto" data-id="${esc(x.id)}">${esc(t.goto)}</button>` : ''}</div></div>`;
+        ${t.goto ? `<button class="goto" data-id="${esc(x.id)}">${esc(t.goto)}</button>` : ''}
+        ${t.gotoGoal ? `<button class="goto goal" data-id="${esc(x.id)}" data-goal="1">${esc(t.gotoGoal)}</button>` : ''}</div></div>`;
     }
     html += '</details>';
   }
@@ -859,6 +869,12 @@ function renderQuestTargets(focusId) {
   for (const x of state.quests) {
     const [st, step] = qStatus(x);
     const focus = x.id === focusId;
+    for (const p of secretPoints(x)) {   // (none unless the hidden-goals toggle is on)
+      if (layerOf(p[1]) !== state.layer) continue;
+      const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'gmk' + (focus ? ' focus' : ''), html: '?', iconSize: [22, 22] }), zIndexOffset: 1050 });
+      stackable(m, { icon: '<b class="g">?</b>', name: x.name, st: '', body: () => `<div class="row">${esc(t('quest.goal'))}</div>` });
+      questLayer.addLayer(m);
+    }
     if (st === 'active' && (state.qtargets || focus)) {
       for (const p of targetPoints(x)) {
         if (layerOf(p[1]) !== state.layer) continue;
@@ -881,11 +897,12 @@ function renderQuestTargets(focusId) {
   }
 }
 
-function showQuestOnMap(id) {
+function showQuestOnMap(id, goal) {
   const x = state.quests.find(q => q.id === id);
   const t = x && questText(x);
-  if (!t || !t.points || !t.points.length) return;
-  const p = t.points[0];
+  const pts = t && (goal ? t.goal : t.points);
+  if (!pts || !pts.length) return;
+  const p = pts[0];
   if (layerOf(p[1]) !== state.layer) setLayer(layerOf(p[1]));
   renderQuestTargets(id);
   map.flyTo(ptLatLng(p), Math.max(map.getZoom(), 1.5), { duration: 0.6 });
@@ -894,7 +911,7 @@ function showQuestOnMap(id) {
 
 $('#quests').addEventListener('click', e => {
   const go = e.target.closest('.goto');
-  if (go) { e.stopPropagation(); showQuestOnMap(go.dataset.id); return; }
+  if (go) { e.stopPropagation(); showQuestOnMap(go.dataset.id, !!go.dataset.goal); return; }
   const card = e.target.closest('.quest');
   if (card) { state.openQuest = state.openQuest === card.dataset.id ? null : card.dataset.id; renderQuests(); }
 });
@@ -1169,6 +1186,8 @@ $('#qtargets').checked = state.qtargets;
 $('#qtargets').onchange = e => { state.qtargets = e.target.checked; store.set('qtargets', state.qtargets); renderQuestTargets(); };
 $('#qstarts').checked = state.qstarts;
 $('#qstarts').onchange = e => { state.qstarts = e.target.checked; store.set('qstarts', state.qstarts); renderQuestTargets(); };
+$('#qsecrets').checked = state.qsecrets;
+$('#qsecrets').onchange = e => { state.qsecrets = e.target.checked; store.set('qsecrets', state.qsecrets); renderQuests(); renderQuestTargets(); };
 $('#all-on').onclick = () => { state.off.clear(); store.set('off', []); renderLegend(); render(); };
 $('#all-off').onclick = () => { LEGEND.forEach(c => state.off.add(c.key)); state.off.add(UNK); store.set('off', [...state.off]); renderLegend(); render(); };
 $('#panel-toggle').onclick = () => document.body.classList.toggle('panel-open');

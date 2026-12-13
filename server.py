@@ -40,8 +40,9 @@ CONTENT_TYPES = {
     '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml',
     '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 }
-# Bump when build_mapdata's output changes: existing installs then rebuild the map data (not the tiles).
-DATA_VERSION = 9   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops, 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots
+# Bump when what build_mapdata, build_quests or build_outfits write changes: existing installs then rebuild their
+# data (not the tiles).
+DATA_VERSION = 10   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops, 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json)
 
 
 def have_assets():
@@ -719,7 +720,7 @@ class State:
         except Exception:
             traceback.print_exc()
 
-    UI_PREFS = {'off', 'known', 'mode', 'layer', 'tab', 'slot', 'qmode', 'qtargets', 'qstarts', 'qopen', 'omode', 'oopen',
+    UI_PREFS = {'off', 'known', 'mode', 'layer', 'tab', 'slot', 'qmode', 'qtargets', 'qstarts', 'qsecrets', 'qopen', 'omode', 'oopen',
                 'mystery', 'updateSkip', 'live'}
 
     def set_prefs(self, values):

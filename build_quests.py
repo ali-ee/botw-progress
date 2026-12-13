@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import gamefiles
-from build_mapdata import crc, game_flags, messages, Text, placed_actors
+from build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
 from paths import ASSETS
 
 OUT = ASSETS / 'quests.json'
@@ -36,6 +36,37 @@ def points(step):
     return out
 
 
+# Hidden goals: many quests pin only the person to report to, while what a step waits for is a flag the game sets
+# somewhere else: a trigger placed on the map sets it when you get there (Misko's treasure, a riddle's answer), or a
+# shrine appears (Open_DungeonNNN). Triggers closer than GOAL_MERGE metres are one place (a door and its switch);
+# a flag set in more places than MAX_GOAL_POINTS says nothing about where to go.
+GOAL_MERGE = 250
+MAX_GOAL_POINTS = 8
+
+
+def goal_finder(objs, static):
+    """flag -> the places the game sets it ([] when unknown)."""
+    setters = {}
+    for o in objs:
+        f = (o.get('!Parameters') or {}).get('SaveFlag')
+        t = o.get('Translate')
+        if f and t is not None and t[1] != 0:   # (logic parked at height 0, outside the world, is no place to go)
+            setters.setdefault(f, []).append([round(t[0], 1), round(t[1], 1), round(t[2], 1)])
+    shrines = {m['MessageID']: [round(m['Translate'][k], 1) for k in ('X', 'Y', 'Z')]
+               for m in static.get('LocationMarker', []) if m.get('Icon') == 'Dungeon' and m.get('MessageID')}
+
+    def find(flag):
+        m = re.fullmatch(r'Open_(Dungeon\d+)', flag or '')
+        if m and m.group(1) in shrines:
+            return [shrines[m.group(1)]]
+        out = []
+        for p in setters.get(flag, ()):
+            if all(abs(p[0] - q[0]) + abs(p[2] - q[2]) > GOAL_MERGE for q in out):
+                out.append(p)
+        return out if len(out) <= MAX_GOAL_POINTS else []
+    return find
+
+
 def build(extracted, out=OUT, lang='USen', log=print, objs=None):
     rf = gamefiles.Romfs(extracted)
     raw, lang = messages(rf, lang)
@@ -47,6 +78,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
     # quest givers: where the NPC who gives the quest is placed (when there's just one of them)
     if objs is None:
         objs = placed_actors(rf, log=lambda m: None)
+    find_goal = goal_finder(objs, static_doc(rf))
     where = {}
     for o in objs:
         u = o['UnitConfigName']
@@ -61,15 +93,30 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         name = msg.get(f'QL_{qid}_Name')
         if not name or q.get('NotPostNote'):
             continue   # not in the adventure log
+        # a step's real goal when the game keeps it apart from the step (StepDependencyFlags: a flag that has to be
+        # set before the step's own NextFlag can be, e.g. Misko's treasure found before reporting back)
+        needs = {}
+        for d in q.get('StepDependencyFlags') or []:
+            if d.get('NextFlag') and d.get('DependencyFlag'):
+                needs.setdefault(d['NextFlag'], []).append(d['DependencyFlag'])
         steps = []
         for s in q.get('Steps', []):
             nf = s.get('NextFlag')
-            steps.append({
+            step = {
                 'name': s.get('Name', ''),
                 'flag': crc(nf) if nf and nf in flags else None,
                 'text': tidy(msg.get(f'QL_{qid}_{s.get("MessageName")}', '')),
                 'points': points(s),
-            })
+            }
+            goal = [p for f in needs.get(nf, ()) for p in find_goal(f)]
+            if not goal and not step['points']:   # no pin at all: where the game sets the step's own flag
+                goal = find_goal(nf)
+            # only a goal that is one place (not the quest's first step, Ready: that's where it starts), and not
+            # where the step's own pin already is
+            near_pin = goal and any(abs(goal[0][0] - p[0]) + abs(goal[0][2] - p[2]) < 60 for p in step['points'])
+            if len(goal) == 1 and step['name'] != 'Ready' and not near_pin:
+                step['goal'] = goal
+            steps.append(step)
         giver = q.get('Orderer') or ''
         spots = where.get(giver, [])
         exact = 0 < len(spots) <= 3

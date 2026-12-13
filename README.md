@@ -13,7 +13,9 @@ A yellow arrow marks where Link was when the game last saved; the **Link** butto
 The **Quests** tab lists the 152 adventure-log quests (Main Quests, Side Quests, Shrine Quests, with the DLC's) with
 their status (in progress, not started, not available yet, done), the quest giver and region, and the adventure log
 text of the step you're on. "Show on map" jumps to where the quest wants you to go, and active quest targets can be
-shown on the map (gold). "Where to start quests" puts a blue **!** where the quest giver stands.
+shown on the map (gold). "Where to start quests" puts a blue **!** where the quest giver stands. **Hidden quest
+goals** (off by default: spoilers) puts a violet **?** where a quest really wants you to go when it only pins the
+person to report to, like the treasure in *Misko, the Great Bandit*: the spot where the game marks that step as done.
 
 The **Outfits** tab lists all 107 armor pieces with their pictures, set by set: which ones you've found, the upgrade level (★) you
 have, and how to get the rest: the shopkeeper and town that sell it (and the price), the treasure chest or shrine it's

@@ -14,7 +14,7 @@ files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `buil
   files; their comments usually say how it was found.
 - Allowed in source: how to find things (actor name patterns, parameter names, paths in the game files) and the
   app's own words (`web/i18n/`, short hints written for this app).
-- Changing what the build writes: bump `DATA_VERSION` (`server.py`, map data) or `TILES_VERSION` (`maptiles.py`,
+- Changing what the build writes: bump `DATA_VERSION` (`server.py`, map data, quests, outfits) or `TILES_VERSION` (`maptiles.py`,
   tiles) so existing installs rebuild.
 - Test against real game files in a scratch folder; never commit what is built from them (`assets/`, extracted
   files, test output).
