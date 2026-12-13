@@ -3,8 +3,8 @@
 ## Rule: all game data is extracted from the user's own game files
 
 Positions, names, text, save flag names and hashes, icons, map tiles and photos are all read from the user's game
-files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `build_icons.py`, `maptiles.py`) into
-`assets/`, which is never committed. Nothing derived from the game goes in the repository, not even small tables.
+files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `build_icons.py`, `maptiles.py`, all in
+`src/botw_progress/`) into `assets/`, which is never committed. Nothing derived from the game goes in the repository, not even small tables.
 
 - Never hard-code game data (positions, place or item names, flag names, CRC32 hashes) in Python, `web/app.js`,
   JSON or anywhere. Find where the game keeps it (placed actors, `Static.smubin`, `Location.smubin`,
@@ -18,6 +18,12 @@ files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `buil
   tiles) so existing installs rebuild.
 - Test against real game files in a scratch folder; never commit what is built from them (`assets/`, extracted
   files, test output).
+
+## Python
+
+- Packages with [uv](https://docs.astral.sh/uv/): `pyproject.toml` + `uv.lock` (commit both), `uv add` / `uv remove`
+  to change them, `uv run` to run anything (`uv run botw-progress`, `uv run --group build pyinstaller`). No pip, no
+  requirements files.
 
 ## Docs
 

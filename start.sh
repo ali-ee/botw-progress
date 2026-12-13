@@ -1,15 +1,11 @@
 #!/bin/sh
 # Run BotW Progress Map from source on Linux. The page walks you through setup on first start.
-# Uses the system Python when it already has the packages, otherwise a .venv next to the code.
+# Needs uv (https://docs.astral.sh/uv/): it gets the right Python and the packages (pyproject.toml, uv.lock) into
+# .venv on the first start.
 set -e
 cd "$(dirname "$0")"
-if [ -x .venv/bin/python ]; then
-  PY=.venv/bin/python
-elif python3 -c "import texture2ddecoder, PIL, segno" 2>/dev/null; then
-  PY=python3
-else
-  python3 -m venv .venv
-  .venv/bin/python -m pip install -r requirements.txt
-  PY=.venv/bin/python
+if ! command -v uv >/dev/null 2>&1; then
+  echo "BotW Progress Map runs from source with uv: https://docs.astral.sh/uv/getting-started/installation/" >&2
+  exit 1
 fi
-exec "$PY" server.py "$@"
+exec uv run botw-progress "$@"

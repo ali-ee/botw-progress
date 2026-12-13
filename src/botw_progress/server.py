@@ -1,7 +1,7 @@
 """BotW Progress Map: a local web app showing your Breath of the Wild progress from your Savage Wind saves.
 
     BotWProgressMap.exe (Windows) or ./BotWProgressMap-linux-x86_64 (Linux)
-    (or: python server.py [--save-dir DIR] [--port 8788] [--no-browser])
+    (or from source: uv run botw-progress [--save-dir DIR] [--port 8788] [--no-browser])
 
 On first start the page shows a setup screen: pick the Savage Wind data folder (the one with extracted/ and
 save/, found automatically when possible), then it draws the map and builds the collectibles and quest list
@@ -27,9 +27,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-import gamelang
-import savefile
-from paths import APP_NAME, ASSETS, CONFIG, DATA, FROZEN, GAME_EXE, LOG, PORTABLE, PORTABLE_NOTE, VERSION, WEB, WINDOWS
+from . import gamelang
+from . import savefile
+from .paths import APP_NAME, ASSETS, CONFIG, DATA, FROZEN, GAME_EXE, LOG, PORTABLE, PORTABLE_NOTE, VERSION, WEB, WINDOWS
 
 APP_ID = 'botw-progress-map'
 # The types of the files the page loads, fixed here instead of guessed: mimetypes asks the Windows registry,
@@ -52,7 +52,7 @@ def have_assets():
 
 def tiles_current():
     """Map tiles drawn by the current tile code (older ones get redrawn)."""
-    import maptiles
+    from . import maptiles
     try:
         return json.loads((ASSETS / 'tiles' / 'meta.json').read_text(encoding='utf-8')).get('version') == maptiles.TILES_VERSION
     except (OSError, ValueError):
@@ -747,8 +747,8 @@ class State:
     def build_icons(self, romfs=None):
         """Map icons from the game files (a second or so). The app's own icons are used when this fails."""
         try:
-            import build_icons
-            import gamefiles
+            from . import build_icons
+            from . import gamefiles
             rf = romfs or gamefiles.Romfs(Path(self.install['path']) / 'extracted')
             build_icons.build(rf, ASSETS / 'gameicons', log=print)
         except Exception:
@@ -783,7 +783,7 @@ class State:
         """Game files available but no icons yet, or icons from an older icon set."""
         if not (self.install and self.install.get('game')):
             return False
-        import build_icons
+        from . import build_icons
         try:
             meta = json.loads((ASSETS / 'gameicons' / 'meta.json').read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -809,9 +809,9 @@ class State:
             if not info.get('game'):
                 raise RuntimeError('No Savage Wind game files (extracted/romfs) in this folder.')
             romfs = Path(info['path']) / 'extracted'
-            import gamefiles
-            import maptiles
-            import build_mapdata
+            from . import gamefiles
+            from . import maptiles
+            from . import build_mapdata
             rf = gamefiles.Romfs(romfs)
             lang = self.effective_lang()
             if lang not in gamelang.available(rf):
@@ -826,14 +826,14 @@ class State:
             stage(0.8, 0.9)(0, 'Reading the quest list from your game files…')
             objs = build_mapdata.placed_actors(rf, log=lambda m: None)   # for the quests and the outfits
             try:
-                import build_quests
+                from . import build_quests
                 build_quests.build(romfs, ASSETS / 'quests.json', lang=lang, log=lambda m: None, objs=objs)
             except Exception as e:  # the map still works without quests
                 traceback.print_exc()
                 job['warning'] = f'Quest list not built: {e}'
             stage(0.9, 1)(0, 'Finding every outfit and where to get it…')
             try:
-                import build_outfits
+                from . import build_outfits
                 build_outfits.build(romfs, ASSETS / 'outfits.json', lang=lang, log=print, objs=objs)
             except Exception as e:  # the map and quests still work without outfits
                 traceback.print_exc()
@@ -1580,7 +1580,8 @@ def focus_running(port, url):
     except (OSError, ValueError):
         webbrowser.open(url)
 
-if __name__ == '__main__':
+def run():
+    """The app's entry point: the botw-progress command, python -m botw_progress and the packaged app."""
     # The map tiles are drawn in worker processes (maptiles.build_tiles): in the packaged app those start the exe
     # again, and this makes them run the worker instead of a second app.
     import multiprocessing

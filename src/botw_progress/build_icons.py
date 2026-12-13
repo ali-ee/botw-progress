@@ -14,9 +14,9 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-import gamefiles
-import maptiles
-from paths import ASSETS
+from . import gamefiles
+from . import maptiles
+from .paths import ASSETS
 
 VERSION = 1  # bump when the icon set or its drawing changes: the app then rebuilds it
 SIZE = 96  # output px; markers are drawn at 20-24 css px, so this stays sharp on high-dpi screens

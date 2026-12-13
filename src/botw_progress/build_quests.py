@@ -1,6 +1,6 @@
 """Build assets/quests.json from your own Breath of the Wild game files (Savage Wind's extracted folder).
 
-    python build_quests.py --extracted <Savage Wind data folder>\\extracted [--lang USen]
+    uv run python -m botw_progress.build_quests --extracted <Savage Wind data folder>\\extracted [--lang USen]
 
 Reads Quest/QuestProduct.sbquestpack (in Pack/TitleBG.pack: each quest's steps, the flag that ends each
 step and the places they point to) and the adventure log texts (QuestMsg/QL_<quest>.msbt), quest giver and
@@ -12,9 +12,9 @@ import re
 import sys
 from pathlib import Path
 
-import gamefiles
-from build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
-from paths import ASSETS
+from . import gamefiles
+from .build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
+from .paths import ASSETS
 
 OUT = ASSETS / 'quests.json'
 CATEGORY = {'Main': 'main', 'Sub': 'shrine', 'Mini': 'side_quest'}

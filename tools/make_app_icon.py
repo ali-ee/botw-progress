@@ -1,5 +1,5 @@
 """Draws the app icon (this project's own artwork): a folded map with a dotted trail ending at a pin.
-Writes web/app-icon.png (256 px, window / browser tab) and app.ico (16-256 px, the exe).
+Writes src/botw_progress/web/app-icon.png (256 px, window / browser tab) and app.ico (16-256 px, the exe).
 Run: python tools/make_app_icon.py"""
 from pathlib import Path
 
@@ -55,10 +55,10 @@ def draw():
 def main():
     big = draw()
     png = big.resize((256, 256), Image.LANCZOS)
-    png.save(ROOT / 'web' / 'app-icon.png', optimize=True)
+    png.save(ROOT / 'src' / 'botw_progress' / 'web' / 'app-icon.png', optimize=True)
     sizes = [(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
     big.resize((256, 256), Image.LANCZOS).save(ROOT / 'app.ico', sizes=sizes)
-    print('web/app-icon.png, app.ico')
+    print('src/botw_progress/web/app-icon.png, app.ico')
 
 
 if __name__ == '__main__':

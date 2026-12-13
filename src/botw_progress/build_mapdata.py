@@ -1,6 +1,6 @@
 """Build assets/map_data.json from your own Breath of the Wild game files (Savage Wind's extracted folder).
 
-    python build_mapdata.py --extracted <Savage Wind data folder>\\extracted [--lang USen]
+    uv run python -m botw_progress.build_mapdata --extracted <Savage Wind data folder>\\extracted [--lang USen]
 
 Everything the map shows comes from the game files: the location markers and Korok list of
 Map/MainField/Static.smubin, the actors placed in the 80 map sections (Map/MainField/<A-J>-<1-8>_Static and
@@ -16,8 +16,8 @@ import time
 import zlib
 from pathlib import Path
 
-import gamefiles
-from paths import ASSETS
+from . import gamefiles
+from .paths import ASSETS
 
 OUT = ASSETS / 'map_data.json'
 

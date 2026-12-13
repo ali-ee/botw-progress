@@ -1,0 +1,30 @@
+[project]
+name = "botw-progress-map"
+# Set from the release by tools/set_version.py (with paths.VERSION), like the builds; what's committed is what running
+# from source shows.
+version = "0.4.1"
+description = "Breath of the Wild progress map for Savage Wind Recomp, built from your own game files and save"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "certifi",                # HTTPS for the update check in the packaged app
+    "pillow>=10",             # map tiles and pictures to WebP
+    "pywebview>=5",           # the app window (the Linux build leaves it out and uses the browser)
+    "segno>=1.5",             # the phone view's QR code
+    "texture2ddecoder>=1.0.5", # BC1 map textures
+]
+
+[project.scripts]
+botw-progress = "botw_progress.server:run"
+
+[dependency-groups]
+build = ["pyinstaller>=6.10"]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# The import name (src/botw_progress), not the one uv would make from the project name.
+module-name = "botw_progress"

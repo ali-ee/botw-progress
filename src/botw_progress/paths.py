@@ -1,4 +1,5 @@
-r"""Where things live. Running from source: next to the code. As the packaged app: web files inside the
+r"""Where things live. Running from source: the data in the repository folder (the one with pyproject.toml), the
+web files in the package. As the packaged app: web files inside the
 bundle, data (assets, config, log) in %LOCALAPPDATA%\BotWProgressMap on Windows and in
 $XDG_DATA_HOME/BotWProgressMap (~/.local/share/BotWProgressMap) on Linux. Portable mode: a portable.txt
 next to the packaged app keeps the data in that folder instead (if it can be written to)."""
@@ -9,7 +10,8 @@ from pathlib import Path
 APP_NAME = 'BotWProgressMap'
 VERSION = '0.4.1'
 FROZEN = getattr(sys, 'frozen', False)
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent   # src/botw_progress
+ROOT = HERE.parent.parent                 # the repository, running from source
 BUNDLE = Path(getattr(sys, '_MEIPASS', HERE))
 WEB = BUNDLE / 'web'
 
@@ -37,7 +39,7 @@ elif FROZEN and WINDOWS:
 elif FROZEN:
     DATA = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / APP_NAME
 else:
-    DATA = HERE
+    DATA = ROOT
 ASSETS = DATA / 'assets'
 CONFIG = DATA / 'config.json'
 LOG = DATA / 'app.log'

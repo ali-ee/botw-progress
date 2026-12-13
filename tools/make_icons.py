@@ -1,10 +1,10 @@
-"""Generate the app's own map icons (web/icons/*.svg). Drawn for this project; no game art.
+"""Generate the app's own map icons (src/botw_progress/web/icons/*.svg). Drawn for this project; no game art.
 
     python tools/make_icons.py
 """
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / 'web' / 'icons'
+OUT = Path(__file__).resolve().parent.parent / 'src' / 'botw_progress' / 'web' / 'icons'
 
 # name: (badge color, glyph SVG in a 32x32 box, glyph color)
 W = '#fff8e6'

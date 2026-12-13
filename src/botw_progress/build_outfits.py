@@ -1,6 +1,6 @@
 """Build assets/outfits.json from your own Breath of the Wild game files (Savage Wind's extracted folder).
 
-    python build_outfits.py --extracted <Savage Wind data folder>\\extracted [--lang USen]
+    uv run python -m botw_progress.build_outfits --extracted <Savage Wind data folder>\\extracted [--lang USen]
 
 Every armor piece (Actor/ActorInfo.product.sbyml, profiles ArmorHead / ArmorUpper / ArmorLower) with its upgrade
 levels (armorNextRankName: each Great Fairy upgrade is its own actor), the materials each upgrade takes, its set
@@ -19,9 +19,9 @@ import time
 import unicodedata
 from pathlib import Path
 
-import gamefiles
-from build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
-from paths import ASSETS
+from . import gamefiles
+from .build_mapdata import crc, game_flags, messages, Text, placed_actors, static_doc
+from .paths import ASSETS
 
 OUT = ASSETS / 'outfits.json'
 ICON_SIZE = 96   # px; shown at 40-48 css px in the list
@@ -100,7 +100,7 @@ def write_icons(rf, pieces, out_dir, log):
     colours are separate <actor>.NN files and left out) as <piece id>.webp. Sets piece['icon'] when written."""
     import io
     from PIL import Image
-    import maptiles
+    from . import maptiles
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     n = 0

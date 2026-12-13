@@ -136,7 +136,7 @@ def draw_tile(src, dest_dir, lod, col, row):
     """Decode one .sbmaptex and save it (or its pieces) as WebP in dest_dir. Runs in a worker process."""
     from pathlib import Path
     from PIL import Image
-    import gamefiles
+    from . import gamefiles
     dest_dir = Path(dest_dir)
     data = gamefiles.yaz0(Path(src).read_bytes())
     at = data.find(b'BRTI')
