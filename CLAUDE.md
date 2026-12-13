@@ -1,0 +1,20 @@
+# CLAUDE.md
+
+## Rule: all game data is extracted from the user's own game files
+
+Positions, names, text, save flag names and hashes, icons, map tiles and photos are all read from the user's game
+files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `build_icons.py`, `maptiles.py`) into
+`assets/`, which is never committed. Nothing derived from the game goes in the repository, not even small tables.
+
+- Never hard-code game data (positions, place or item names, flag names, CRC32 hashes) in Python, `web/app.js`,
+  JSON or anywhere. Find where the game keeps it (placed actors, `Static.smubin`, `Location.smubin`,
+  `gamedata.ssarc`, message files...) and extract it in the `build_*.py` step, so it comes out in the user's language.
+- Taking a feature from a fork that hard-codes such data (e.g. Hyrule Compass's chest and shrine hints, Hinox
+  necklaces, Stables, Goddess Statues and cooking pots in `app.js`): take the idea, rebuild the data from the game
+  files; their comments usually say how it was found.
+- Allowed in source: how to find things (actor name patterns, parameter names, paths in the game files) and the
+  app's own words (`web/i18n/`, short hints written for this app).
+- Changing what the build writes: bump `DATA_VERSION` (`server.py`, map data) or `TILES_VERSION` (`maptiles.py`,
+  tiles) so existing installs rebuild.
+- Test against real game files in a scratch folder; never commit what is built from them (`assets/`, extracted
+  files, test output).
