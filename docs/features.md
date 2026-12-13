@@ -31,6 +31,8 @@ overlap, and can be turned off in the legend.
 - The **Dragons**: Farosh, Dinraal and Naydra where each rises, the routes they fly and the parts they drop.
 - Under *Services*: the **Goddess Statues** and **cooking pots**.
 
+![Naydra's popup: where it rises, the parts it drops, and its route around Mount Lanayru](screenshots/dragons.webp)
+
 **Popup hints:** how a chest is hidden (buried, behind a cracked wall, frozen in ice, in an enemy camp...), what
 keeps a shrine hidden or sealed (which quest, ice), and which weapons hang on a Hinox's necklace, all worked out from
 the game files.

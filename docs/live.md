@@ -37,6 +37,8 @@ an arrow at the bottom of the map (over the game in the mini map too) show the w
 or lower. While the game is live the arrow turns with the camera, so straight up is straight ahead; it clears itself
 when Link gets there. ✕ clears it.
 
+![Farosh at Lake Hylia set as the target: a dashed line from Link at Gerudo Tower, and the arrow with the distance and height](screenshots/target.webp)
+
 ## Teleport
 
 While the game is live on this PC, a place's popup also has *Teleport here* (and *Teleport to the start* for a Korok
