@@ -27,6 +27,7 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from . import gamelang, savefile
@@ -141,8 +142,8 @@ class Ui:
     Linux when running from source) or in the browser (always, in the packaged Linux build)."""
 
     mode = 'browser'
-    window = None
-    url = None
+    window: Any = None  # the pywebview window, once there is one
+    url = ''  # the app's own address, set at start
 
     @classmethod
     def focus(cls):
@@ -590,8 +591,8 @@ class LiveGame:
         self.port = port
         self.lock = threading.Lock()
         self.wanted = 0.0  # monotonic time of the last /api/live
-        self.result = {'live': False, 'in_world': False, 'reason': 'missing'}
-        self.good_at = None  # monotonic time of the last position
+        self.result: dict[str, Any] = {'live': False, 'in_world': False, 'reason': 'missing'}
+        self.good_at = 0.0  # monotonic time of the last position
         self.seq = 0
         self.thread = None
 
@@ -706,11 +707,11 @@ class State:
         self.lock = threading.Lock()
         self.cfg = load_config()
         self.save_override = save_override
-        self.install = None
-        self.save_dir = None
+        self.install: dict[str, Any] | None = None
+        self.save_dir: Path | None = None
         self.map_data = self.quests = self.outfits = None
         self.cache = {}
-        self.job = {'running': False, 'progress': 0.0, 'message': '', 'error': None, 'done': False}
+        self.job: dict[str, Any] = {'running': False, 'progress': 0.0, 'message': '', 'error': None, 'done': False}
         port = self.cfg.get('savagewind_control_port', LIVE_PORT)
         self.live = LiveGame(port if isinstance(port, int) and 0 < port < 65536 else LIVE_PORT)
         self.reload()
@@ -811,8 +812,11 @@ class State:
         try:
             from . import build_icons, gamefiles
 
-            rf = romfs or gamefiles.Romfs(Path(self.install['path']) / 'extracted')
-            build_icons.build(rf, ASSETS / 'gameicons', log=print)
+            if romfs is None:
+                if not self.install:
+                    return
+                romfs = gamefiles.Romfs(Path(self.install['path']) / 'extracted')
+            build_icons.build(romfs, ASSETS / 'gameicons', log=print)
         except Exception:
             traceback.print_exc()
 
@@ -961,6 +965,8 @@ class State:
         return max(ok, key=lambda s: (s['mtime'], s['playtime']))['slot'] if ok else None
 
     def progress(self, slot):
+        if not self.save_dir:
+            raise ValueError('No save folder set yet.')
         f = self.save_dir / str(slot) / 'game_data.sav'
         st = f.stat()
         key = (st.st_mtime_ns, st.st_size)
@@ -1238,7 +1244,7 @@ class Game:
                 env['SAVAGEWIND_DATA_ROOT'] = install
             cmd = ['cmd.exe', '/c', str(exe)] if exe.suffix.lower() in LAUNCHERS else [str(exe)]
             # its own process (no console window for a .cmd): closing the map leaves the game running
-            kw = (
+            kw: dict[str, Any] = (
                 {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS}
                 if WINDOWS
                 else {'start_new_session': True}
@@ -1367,7 +1373,7 @@ class Updates:
 
 def make_handler(state, server_ref, remote=False):
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, fmt, *args):
+        def log_message(self, format, *args):
             pass
 
         def send_json(self, obj, code=200):
@@ -1579,7 +1585,7 @@ class Lan:
 
     srv = None
     url = None
-    port = None
+    port = 0  # set at start
     error = None
 
     @classmethod
@@ -1725,7 +1731,7 @@ def run_window(srv, url):
     thread.start()
     try:
         webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
-        Ui.window = webview.create_window(
+        window = webview.create_window(
             'BotW Progress Map',
             url + '?app=1',
             width=1400,
@@ -1734,8 +1740,11 @@ def run_window(srv, url):
             background_color='#14181d',
             text_select=True,
         )
-        Ui.window.events.closing += Ui.save_mini  # closed while mini: keep its place for next time
-        Ui.window.events.shown += Ui.start_menu_guard
+        if window is None:  # (only when made after webview.start, from another thread)
+            raise RuntimeError('pywebview made no window')
+        Ui.window = window
+        window.events.closing += Ui.save_mini  # closed while mini: keep its place for next time
+        window.events.shown += Ui.start_menu_guard
         Ui.mode = 'window'
         webview.start(gui='edgechromium' if WINDOWS else None, private_mode=False, storage_path=str(DATA / 'webview'))
     except Exception:

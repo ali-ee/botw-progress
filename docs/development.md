@@ -20,13 +20,18 @@ Options: `--save-dir DIR` reads saves from another folder (one with `<slot>/game
 Packages: `uv add <package>` (or `uv remove`) changes `pyproject.toml` and `uv.lock` together; commit both.
 `uv lock --upgrade` moves the pins to the newest versions.
 
-Lint and format with [Ruff](https://docs.astral.sh/ruff/) (settings in `pyproject.toml`: 120 columns, single
-quotes) before committing:
+Before committing, run the checks (settings in `pyproject.toml`); the Check workflow runs the same on every push
+and pull request:
 
 ```
-uv run ruff check --fix
-uv run ruff format
+uv run ruff check --fix     # lint (Ruff)
+uv run ruff format          # format: 120 columns, single quotes
+uv run ty check             # types (ty), for Windows and Linux code alike
+uv run pytest --cov         # tests in tests/, with coverage
 ```
+
+Tests never use the game's files or a real save: they build what they need in a temporary folder from made-up
+values.
 
 Building a single-file app: `build_exe.bat` (Windows) or `sh build_linux.sh` (Linux). Both run PyInstaller from the
 `build` dependency group with `uv run --locked`.

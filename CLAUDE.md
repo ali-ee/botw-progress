@@ -24,8 +24,10 @@ files at setup (`build_mapdata.py`, `build_quests.py`, `build_outfits.py`, `buil
 - Packages with [uv](https://docs.astral.sh/uv/): `pyproject.toml` + `uv.lock` (commit both), `uv add` / `uv remove`
   to change them, `uv run` to run anything (`uv run botw-progress`, `uv run --group build pyinstaller`). No pip, no
   requirements files.
-- Code passes `uv run ruff check` and `uv run ruff format --check` (config in `pyproject.toml`); fix what Ruff
-  reports rather than adding `noqa`, unless the comment says why.
+- Code passes `uv run ruff check`, `uv run ruff format --check`, `uv run ty check` and `uv run pytest` (config in
+  `pyproject.toml`, run by `.github/workflows/check.yml`). Fix what they report rather than silencing it; a `noqa`
+  or `ty: ignore` says why.
+- Tests go in `tests/` and use made-up data in `tmp_path`: never game files, real saves or anything built from them.
 
 ## Docs
 

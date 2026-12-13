@@ -55,7 +55,7 @@ def _fit(img, box):
         visible = (max(left - 2, 0), max(t - 2, 0), min(r + 2, img.width), min(b + 2, img.height))
     img = img.crop(visible or (0, 0, *img.size))
     scale = box / max(img.size)  # up or down: some glyphs are only ~25 px in their texture
-    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
+    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.Resampling.LANCZOS)
     out = Image.new('RGBA', (SIZE, SIZE))
     out.alpha_composite(img, ((SIZE - img.width) // 2, (SIZE - img.height) // 2))
     return out
@@ -81,7 +81,7 @@ def _tint(mask, colour):
 def _photo(img):
     side = min(img.size)
     left, top = (img.width - side) // 2, (img.height - side) // 2
-    img = img.crop((left, top, left + side, top + side)).resize((SIZE - 8, SIZE - 8), Image.LANCZOS)
+    img = img.crop((left, top, left + side, top + side)).resize((SIZE - 8, SIZE - 8), Image.Resampling.LANCZOS)
     mask = Image.new('L', img.size, 0)
     ImageDraw.Draw(mask).ellipse((0, 0, img.width - 1, img.height - 1), fill=255)
     out = Image.new('RGBA', (SIZE, SIZE))

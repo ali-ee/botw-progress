@@ -21,7 +21,10 @@ botw-progress = "botw_progress.server:run"
 [dependency-groups]
 build = ["pyinstaller>=6.10"]
 dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 
 [build-system]
@@ -31,6 +34,28 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 # The import name (src/botw_progress), not the one uv would make from the project name.
 module-name = "botw_progress"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib: tests import the installed botw_progress package, not modules next to them.
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+
+[tool.coverage.run]
+source = ["botw_progress"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.ty.environment]
+# Check the Windows-only code (ctypes.windll, ...) too, not just this machine's platform.
+python-platform = "all"
+
+[tool.ty.analysis]
+# .NET namespaces pywebview's WinForms window gives Python on Windows (through pythonnet), not Python packages.
+allowed-unresolved-imports = ["System", "System.**"]
 
 [tool.ruff]
 line-length = 120

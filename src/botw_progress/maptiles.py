@@ -221,7 +221,7 @@ def build_tiles(romfs, out_dir, lods=('02', '01', '00'), progress=None, workers=
                 if src and not all((dest_dir / name).is_file() for _, _, name in _pieces(lod, col, row)):
                     todo.append((str(src), str(dest_dir), lod, col, row))
     total = sum(LOD_COST[t[2]] for t in todo) or 1
-    done = [0, 0]
+    done: list[float] = [0, 0]  # cost of the tiles drawn, tiles drawn
 
     def finished(lod):
         done[0] += LOD_COST[lod]

@@ -58,10 +58,10 @@ def draw():
 
 def main():
     big = draw()
-    png = big.resize((256, 256), Image.LANCZOS)
+    png = big.resize((256, 256), Image.Resampling.LANCZOS)
     png.save(ROOT / 'src' / 'botw_progress' / 'web' / 'app-icon.png', optimize=True)
     sizes = [(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
-    big.resize((256, 256), Image.LANCZOS).save(ROOT / 'app.ico', sizes=sizes)
+    big.resize((256, 256), Image.Resampling.LANCZOS).save(ROOT / 'app.ico', sizes=sizes)
     print('src/botw_progress/web/app-icon.png, app.ico')
 
 

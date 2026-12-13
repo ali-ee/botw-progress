@@ -16,3 +16,6 @@ webview/
 .venv/
 # semantic-release writes the version it found here (.releaserc.json)
 .next-version
+# Test coverage output (the Ruff, ty and pytest caches ignore themselves)
+.coverage
+htmlcov/

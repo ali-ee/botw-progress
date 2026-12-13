@@ -1,0 +1,33 @@
+name: Check
+
+# Lint, format, types and tests on every push and pull request (the release workflow builds and releases).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Ruff, ty and pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install (Python from .python-version, packages from uv.lock)
+        run: uv sync --locked
+      - name: ruff check
+        run: uv run ruff check --output-format github
+      - name: ruff format --check
+        run: uv run ruff format --check
+      - name: ty check
+        run: uv run ty check --output-format github
+      # Exit code 5 is "no tests collected": allowed until the first test is written.
+      - name: pytest
+        run: uv run pytest --cov || [ $? -eq 5 ]

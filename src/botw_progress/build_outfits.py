@@ -177,7 +177,7 @@ def write_icons(rf, pieces, out_dir, log):
                 bntx = data[data.find(b'BNTX') :]
                 w, h, bgra, _ = maptiles.decode_texture(bntx, maptiles.textures(bntx)[0][1])
                 img = Image.frombytes('RGBA', (w, h), bgra, 'raw', 'BGRA')
-                img.thumbnail((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+                img.thumbnail((ICON_SIZE, ICON_SIZE), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
                 img.save(buf, 'WEBP', quality=88, method=6)
                 (out_dir / f'{p["id"]}.webp').write_bytes(buf.getvalue())

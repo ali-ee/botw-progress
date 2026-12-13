@@ -16,6 +16,7 @@ import sys
 import time
 import zlib
 from pathlib import Path
+from typing import Any
 
 from . import gamefiles
 from .paths import ASSETS
@@ -211,7 +212,7 @@ class KorokPuzzles:
                 t = o['Translate']
                 self.grid.setdefault((int(t[0] // 50), int(t[2] // 50)), []).append(o)
         # flower trails: each flower 'Create's the next one (through a LinkTag and a SwitchTimeLag)
-        self.prev_flower = {}
+        self.prev_flower: dict[int, dict[str, Any]] = {}  # flower HashId -> the flower before it
         for o in objs:
             if base(o['UnitConfigName']) == FLOWER:
                 for n in self._next_flowers(o):
@@ -779,7 +780,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
                 data['great_fairies'].append({'display_name': 'Great Fairy', 'position': pos(o['Translate'])})
 
     data['zora_monuments'].sort(key=lambda o: o['number'])
-    data = {
+    data: dict[str, Any] = {
         k: [o for o in v if o.get('completion_hash') is not None or k in ('lynels', 'horse_gods')]
         for k, v in data.items()
     }
