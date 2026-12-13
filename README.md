@@ -35,9 +35,10 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 **Korok hints:** each Korok's popup says what its puzzle is (lift a rock, complete the rock circle, race to the
 goal, dive into the lily pads, follow the flower trail, and so on) for 889 of the 900 seeds, worked out from the
 game's placement data. Races and flower trails draw their path on the map. **Place names** show as you zoom in
-(towns and Divine Beasts first, then stables, towers and shrines, then smaller places), hide where they would overlap, and can be turned off in the
-legend. Where markers sit on top of each other (a chest on a Korok's rock, a quest next to a shrine), a click opens
-one list of all of them.
+(towns and Divine Beasts first, then stables, towers and shrines, then smaller places), with the game map's own names
+for regions, lakes, mountains and forests; they hide where they would overlap, and can be turned off in the legend.
+Where markers sit on top of each other (a chest on a Korok's rock, a quest next to a shrine), a click opens one list
+of all of them.
 
 **Mini map:** in the app window, the mini map button (bottom right of the map, next to the phone button) turns the
 window into a small map that stays on top of the game (bottom right of the screen, 360×360; move and resize it, and

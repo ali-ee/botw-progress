@@ -41,7 +41,7 @@ CONTENT_TYPES = {
     '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 }
 # Bump when build_mapdata's output changes: existing installs then rebuild the map data (not the tiles).
-DATA_VERSION = 7   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names
+DATA_VERSION = 8   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and variant actor names, 8: region names
 
 
 def have_assets():
@@ -977,6 +977,46 @@ def game_process_running():
         return False
 
 
+def unbundled_env(env, bundle):
+    """`env` for a program the packaged app starts, without the app's own unpacked folder (`bundle`, PyInstaller's
+    _MEIPASS) in its library search path: a game that loads DLLs or .so files from there keeps them open, so the app
+    can't remove the folder when it closes ("Failed to remove temporary directory"), or runs with the wrong library.
+    On Linux, PyInstaller keeps the path from before it started as LD_LIBRARY_PATH_ORIG."""
+    env = dict(env)
+    if not bundle:
+        return env
+    same = lambda d: os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.abspath(bundle))
+    env['PATH'] = os.pathsep.join(d for d in env.get('PATH', '').split(os.pathsep) if d and not same(d))
+    if 'LD_LIBRARY_PATH_ORIG' in env:
+        env['LD_LIBRARY_PATH'] = env.pop('LD_LIBRARY_PATH_ORIG')
+    elif 'LD_LIBRARY_PATH' in env:
+        rest = [d for d in env['LD_LIBRARY_PATH'].split(os.pathsep) if d and not same(d)]
+        if rest:
+            env['LD_LIBRARY_PATH'] = os.pathsep.join(rest)
+        else:
+            del env['LD_LIBRARY_PATH']
+    return env
+
+
+class _NoBundleDllDirectory:
+    """While starting a program on Windows: the packaged app's DLL directory (PyInstaller sets it to the bundle with
+    SetDllDirectory, and child processes inherit it) is cleared, then set back."""
+
+    def __init__(self, bundle):
+        self.bundle = bundle if WINDOWS else None
+
+    def __enter__(self):
+        if self.bundle:
+            import ctypes
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
+        return self
+
+    def __exit__(self, *exc):
+        if self.bundle:
+            import ctypes
+            ctypes.windll.kernel32.SetDllDirectoryW(self.bundle)
+
+
 class Game:
     """Start Savage Wind from the map with SAVAGEWIND_CONTROL=<port> in its environment, so the map can follow
     Link (see LiveGame) without a launcher script. Nothing in the game or its folder changes: the variable only
@@ -1027,7 +1067,8 @@ class Game:
             if (cls.proc is not None and cls.proc.poll() is None) or game_process_running():
                 raise ValueError('Savage Wind is already running. To follow Link live, close it and start it '
                                  'here again.')
-            env = dict(os.environ)
+            bundle = getattr(sys, '_MEIPASS', None)
+            env = unbundled_env(os.environ, bundle)
             env['SAVAGEWIND_CONTROL'] = str(state.live.port)
             install = (state.install or {}).get('path')
             # a binary outside the data folder this map reads: point the game at that folder, as a launcher would
@@ -1039,8 +1080,9 @@ class Game:
             kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS} if WINDOWS                 else {'start_new_session': True}
             print(f'Starting {exe} with SAVAGEWIND_CONTROL={state.live.port}')
             try:
-                cls.proc = subprocess.Popen(cmd, cwd=str(exe.parent), env=env, stdin=subprocess.DEVNULL,
-                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+                with _NoBundleDllDirectory(bundle):
+                    cls.proc = subprocess.Popen(cmd, cwd=str(exe.parent), env=env, stdin=subprocess.DEVNULL,
+                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
             except OSError as e:
                 raise ValueError(f'Could not start {exe.name}: {e}')
         return cls.status(state)

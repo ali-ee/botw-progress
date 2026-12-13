@@ -257,6 +257,33 @@ class KorokPuzzles:
         return None, None
 
 
+# The game map's own names for regions, lakes, mountains and forests (Map/MainField/Location.smubin): MessageID (its
+# text is in StaticMsg/LocationMarker), ShowLevel (the map zoom it shows at: 1 the whole map ... 8 close up) and Type
+# (0 water, 3 lava, 4 forest, 5 land, 6 region, 7 mountain). The game repeats a name along a long river or meadow:
+# one within NAME_REPEAT metres of the same name is left out.
+NAME_REPEAT = 700
+NAME_KINDS = {0: 'water', 3: 'lava', 4: 'forest', 5: 'land', 6: 'region', 7: 'mountain'}
+
+
+def region_names(rf, places):
+    try:
+        doc = gamefiles.byml(rf.pack('Pack/Bootup.pack', dlc=False)['Map/MainField/Location.smubin'])
+    except KeyError:
+        return []
+    out, seen = [], {}
+    for m in doc:
+        name = places.get(m.get('MessageID') or '')
+        if not name or 'Translate' not in m:
+            continue
+        p = pos(m['Translate'])
+        if any(abs(p['x'] - q['x']) + abs(p['z'] - q['z']) < NAME_REPEAT for q in seen.get(name, ())):
+            continue
+        seen.setdefault(name, []).append(p)
+        out.append({'name': name, 'level': m.get('ShowLevel', 4), 'kind': NAME_KINDS.get(m.get('Type'), 'land'),
+                    'position': p})
+    return out
+
+
 def build(extracted, out=OUT, lang='USen', log=print):
     rf = gamefiles.Romfs(extracted)
     raw, lang = messages(rf, lang)
@@ -387,6 +414,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
                 data['great_fairies'].append({'display_name': 'Great Fairy', 'position': pos(o['Translate'])})
 
     data = {k: [o for o in v if o.get('completion_hash') is not None or k == 'lynels'] for k, v in data.items()}
+    data['region_names'] = region_names(rf, places)   # text on the map, not markers: nothing to track
     data['meta'] = {'lang': lang}
     write(data, out)
     summary = ', '.join(f'{k} {len(v)}' for k, v in data.items() if k != 'meta')

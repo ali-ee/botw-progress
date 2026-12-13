@@ -244,6 +244,11 @@ const scaleIcons = () => {
 const LABEL_ZOOM = [-0.75, 0.5, 1.5, 2.5];
 const LABEL_TIER = { Village: 1, Castle: 1, Hatago: 2, Labo: 2, CheckPoint: 2, StartPoint: 2, Spot: 3, Detail: 4 };
 const LABEL_CATS = { divine_beast: 1, tower: 2, shrine: 3, location: o => LABEL_TIER[o.kind] || 0 };
+// The game map's names for regions, lakes, mountains and forests (build_mapdata.region_names), by the game's ShowLevel:
+// [from, below] this map's zoom. The 8 regions only on the zoomed-out map, like the game; they win over other names
+// there (rank 0), the rest give way to the place names (rank 5).
+const REGION_ZOOM = { 1: [-Infinity, 0.5], 2: [-0.75, 1.5], 4: [0.5, Infinity], 8: [1.5, Infinity] };
+const regionShown = (m, z) => z >= m._zoom[0] && z < m._zoom[1];
 // Under the markers and never clickable: a click goes through to the marker (and the stacked-marker list) below.
 map.createPane('labels').style.zIndex = 550;
 const labelLayer = L.layerGroup().addTo(map);
@@ -271,6 +276,13 @@ function renderLabels() {
       labelLayer.addLayer(m);
     });
   }
+  for (const r of state.data.region_names || []) {
+    const m = L.marker(toLatLng(r.position), { pane: 'labels', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: `region r${r.level} k-${r.kind}`, html: `<span>${esc(r.name)}</span>`, iconSize: [0, 0] }) });
+    m._zoom = REGION_ZOOM[r.level] || REGION_ZOOM[4];
+    m._tier = r.level === 1 ? 0 : 5;
+    labelLayer.addLayer(m);
+  }
   declutterLabels();
 }
 // Places close together (Rito Village and its stable, Voo Lota Shrine by Warbler's Nest) would print their names on
@@ -280,13 +292,16 @@ function declutterLabels() {
   labelLayer.eachLayer(m => {
     if (!m._icon) return;
     m._icon.classList.remove('hid');
-    if (z >= LABEL_ZOOM[m._tier - 1]) shown.push(m);
+    const on = m._zoom ? regionShown(m, z) : z >= LABEL_ZOOM[m._tier - 1];
+    if (m._zoom) m._icon.classList.toggle('on', on);
+    if (on) shown.push(m);
   });
   if (!shown.length) return;
   shown.sort((a, b) => a._tier - b._tier);
   const top = 11 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1) + 1;
   const boxes = shown.map(m => {   // all reads first, then all writes: one layout
     const sp = m._icon.firstChild, p = map.latLngToLayerPoint(m.getLatLng()), w = sp.offsetWidth / 2;
+    if (m._zoom) return [p.x - w, p.y - sp.offsetHeight / 2, p.x + w, p.y + sp.offsetHeight / 2];   // centred on the spot
     return [p.x - w, p.y + top, p.x + w, p.y + top + sp.offsetHeight];
   });
   const kept = [];

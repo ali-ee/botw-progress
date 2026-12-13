@@ -139,6 +139,20 @@ select, input[type=search] {
 .place.t1 span { font-size: calc(11px + 3px * var(--s)); font-weight: 700; color: #fff6dd; letter-spacing: .03em; }
 .place.t2 span { font-size: calc(10px + 2px * var(--s)); }
 .place.t4 span { color: #e2dccb; font-weight: 500; }
+/* the game map's region, lake, mountain and forest names: centred on their spot, no marker; shown in their zoom range
+   (declutterLabels sets .on). Regions big and spaced out, water in blue italics, like the game's map. */
+.region { display: none; }
+#map .region.on { display: block; }
+#map .region.hid { display: none !important; }
+.region span {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap;
+  color: #ece3c8; font-weight: 500; font-size: calc(9px + 2px * var(--s)); line-height: 1.15; letter-spacing: .02em;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px rgba(0, 0, 0, .9);
+}
+.region.r1 span { font-size: 17px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #f3dfa8; }
+.region.r2 span { font-size: calc(11px + 2px * var(--s)); font-weight: 600; color: #f3dfa8; }
+.region.k-water span { color: #a9d4f5; font-style: italic; }
+.region.k-lava span { color: #ffb38a; font-style: italic; }
 
 .leaflet-container { font: inherit; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
