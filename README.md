@@ -110,10 +110,20 @@ start "" "%~dp0savagewind.exe"
 
 and start the game with it (on Linux: `SAVAGEWIND_CONTROL=7777 ./Savage_Wind-<version>.AppImage`, or pick the
 AppImage in *Choose game…* and use ▶ Play). The game then listens on `127.0.0.1`
-only, and the app asks it `pos` four times a second while the map is open: it only reads the position and never
-sends any other command. That port also unlocks Savage Wind's developer commands for any program on this PC, so
-only start the game this way when you want the live map. Switch following off in **⚙** → *Live position*. Another
+only, and the app asks it `pos` four times a second while the map is open. The only other command it sends is
+`goto`, when you press *Teleport* (below). That port also unlocks Savage Wind's developer commands for any program on
+this PC, so only start the game this way when you want the live map. Switch following off in **⚙** → *Live position*. Another
 port: `"savagewind_control_port": 7778` in the app's `config.json`.
+
+**Target:** *Set as target* in any place's popup, or a right-click anywhere on the map, marks a spot. A dashed line
+from Link and an arrow at the bottom of the map (over the game in the mini map too) show the way, how far it is and
+how much higher or lower. While the game is live the arrow turns with the camera, so straight up is straight ahead;
+it clears itself when Link gets there. ✕ clears it.
+
+**Teleport:** while the game is live on this PC, a place's popup also has *Teleport here* (and *Teleport to the start*
+for a Korok race or flower trail). The app sends Savage Wind's `goto`, which puts Link just above the spot once the
+ground there has loaded. Stand still first: not while riding, in a cutscene or on a loading screen. Phones and other
+devices never get the buttons, and the app refuses them anyway.
 
 The map starts with Koroks, shrines, towers, Divine Beasts, Great Fairies and armor chests; turn on more in the
 legend. Your choices (legend, filters, tab) are kept by the app.
@@ -167,3 +177,7 @@ copies first). Lynels come back after every Blood Moon, so they're shown but not
 
 To mfnman1987 on Reddit for pointing out Savage Wind's `SAVAGEWIND_CONTROL` port, which the live position is built on.
 Their own live map prototype is at [botw-live-map](https://github.com/thomashodgkinson1987/botw-live-map).
+
+To the forks [Hyrule Compass](https://github.com/Talha-Gencan/Hyrule-Compass) and
+[ali-ee/botw-progress](https://github.com/ali-ee/botw-progress), where the target arrow, teleport, region names,
+Captured Memories, chest and shrine hints and more first appeared.

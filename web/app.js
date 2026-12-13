@@ -173,6 +173,7 @@ const QSTATUS = Object.fromEntries(['active', 'available', 'queued', 'locked', '
 const $ = s => document.querySelector(s);
 const layerOf = () => 'surface';   // BotW's Hyrule is one map (shrine interiors aren't on it)
 const toLatLng = p => [-(SIZE / 2 + p.z / 8), SIZE / 2 + p.x / 8];
+const fromLatLng = ll => ({ x: (ll.lng - SIZE / 2) * 8, z: (-ll.lat - SIZE / 2) * 8 });
 const fmtTime = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? t('time.hm', { h, m }) : t('time.m', { m }); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -472,9 +473,12 @@ function popupRows(cat, o, done, found) {
 // clicked. So a click looks for every marker drawn near the clicked one: one alone opens its own popup, several open
 // one list, a row per marker that expands to that marker's details. Each marker carries what the list needs in _st:
 // { icon: html, name, st: 'yes' | 'found' | 'no' | '' (status dot), body: () => html (details), pop?: () => html,
-//   kind?: what it is (Treasure chest), note?: what sets it apart from others of its kind (Bomb Arrow x5) }.
+//   kind?: what it is (Treasure chest), note?: what sets it apart from others of its kind (Bomb Arrow x5),
+//   at?: {x, y, z} where it is in the game (else worked out from the marker, without a height),
+//   start?: {x, y, z} where its puzzle starts (a Korok race or flower trail) }.
 const stackLayers = () => [markerLayer, questLayer, outfitLayer];
 function stackable(m, st) {
+  if (!st.at) { const g = fromLatLng(m.getLatLng()); st.at = { x: g.x, y: null, z: g.z }; }
   m._st = st;
   return m.on('click', stackClick);
 }
@@ -495,7 +499,7 @@ function stackClick(e) {
     const d = map.latLngToContainerPoint(o.getLatLng()).distanceTo(c);
     if (d <= r) hits.push([o === m ? -1 : d, o]);
   });
-  if (hits.length < 2) return openAt(m, m._st.pop ? m._st.pop() : `<div class="pop"><h3>${esc(m._st.name)}</h3>${m._st.body()}</div>`);
+  if (hits.length < 2) return openAt(m, m._st.pop ? m._st.pop() + placeActions(m._st) : `<div class="pop"><h3>${esc(m._st.name)}</h3>${m._st.body()}${placeActions(m._st)}</div>`);
   hits.sort((a, b) => a[0] - b[0]);
   openAt(m, stackList(hits.map(h => h[1])), { maxHeight: 360, minWidth: 220, className: 'stack-popup' });
 }
@@ -546,7 +550,7 @@ function stackList(ms) {
     const m = ms[d.dataset.i];
     d.addEventListener('toggle', () => {
       if (!d.open) { if (!openRow()) lightMarker(null); return; }
-      d.querySelector('.sb').innerHTML = m._st.body();
+      d.querySelector('.sb').innerHTML = m._st.body() + placeActions(m._st);
       rows.forEach(o => o !== d && (o.open = false));   // one open at a time
       lightMarker(m);
     });
@@ -587,9 +591,10 @@ function render() {
       if (q && (hidden || !`${objName(cat, o)} ${o.display_name || ''}`.toLowerCase().includes(q))) return;
       const m = hidden ? unkMarker(toLatLng(o.position)) : iconMarker(cat, toLatLng(o.position), isDone, isFound);
       stackable(m, hidden
-        ? { icon: '<b class="unk">?</b>', name: t('mystery.label'), st: '', body: () => unkRows(o) }
+        ? { icon: '<b class="unk">?</b>', name: t('mystery.label'), st: '', body: () => unkRows(o), at: o.position }
         : { icon: `<img src="${iconSrc(cat.icon)}" alt="">`, name: objName(cat, o), st: cat.track === false ? '' : isDone ? 'yes' : isFound ? 'found' : 'no',
             body: () => popupRows(cat, o, isDone, isFound), kind: SINGULAR[cat.key] || cat.label, note: stackNote(o),
+            at: o.position, start: o.path && (o.path.start || (o.path.flowers && o.path.flowers[0].position)),
             // a memory's photo needs the wider popup
             pop: o.photo ? () => `<div class="pop wide"><h3>${esc(objName(cat, o))}</h3>${popupRows(cat, o, isDone, isFound)}</div>` : undefined });
       ms.push(m);
@@ -622,6 +627,7 @@ function renderPlayer() {
   $('#find-link').hidden = !p;
   const key = p && layerOf(p.y) === state.layer ? (state.live ? 'live' : 'saved') : '';
   if (!state.live) setFollow(false);
+  renderTarget();
   if (key && key === playerMarkerKey && playerMarker) {   // same marker: just move it (live updates, 4 a second)
     playerMarker.setLatLng(toLatLng(p));
     playerMarker.setPopupContent(playerPopup(p));
@@ -658,6 +664,87 @@ function turnPlayer(p) {
   img.style.transform = `rotate(${playerTurn}deg)`;
 }
 
+// ---------- Target (from Hyrule Compass): pick any place (a popup's "Set as target", or a right-click on the map)
+// and a dashed line from Link plus an arrow at the top (also over the game in the mini map) show the way and how far.
+// While the game is live the arrow turns with the camera, so straight up is straight ahead; from a save it points on
+// the map (north up). Reached while live (within TARGET_REACHED m): gone, with a note.
+const TARGET_REACHED = 15;
+const TARGET_DY_SHOWN = 15;   // a height difference smaller than this isn't shown
+const targetLayer = L.layerGroup().addTo(map);
+state.target = store.get('target', null);
+function setTarget(tg) {
+  state.target = tg;
+  store.set('target', tg);
+  map.closePopup();
+  renderTarget();
+}
+const fmtDist = d => d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+function renderTarget() {
+  targetLayer.clearLayers();
+  const hud = $('#target-hud'), tg = state.target;
+  if (!hud) return;
+  hud.hidden = !tg;
+  if (!tg) return;
+  targetLayer.addLayer(L.marker(toLatLng(tg), { icon: L.divIcon({ className: 'tgt', html: '<i></i>', iconSize: [34, 34] }),
+    zIndexOffset: 9000, keyboard: false, interactive: false }));
+  $('#target-name').textContent = tg.name || t('target.spot');
+  const p = playerPos();
+  if (!p) { $('#target-dist').textContent = $('#target-dy').textContent = ''; $('#target-arrow').style.transform = ''; return; }
+  if (layerOf(p.y) === state.layer)
+    targetLayer.addLayer(L.polyline([toLatLng(p), toLatLng(tg)], { color: '#ffd23f', weight: 3, opacity: 0.9, dashArray: '8 7', interactive: false }));
+  const dx = tg.x - p.x, dz = tg.z - p.z, d = Math.hypot(dx, dz);
+  if (state.live && d < TARGET_REACHED) { toast(t('target.arrived', { name: tg.name || t('target.spot') })); setTarget(null); return; }
+  const bearing = Math.atan2(dx, -dz) * 180 / Math.PI;   // clockwise from north (-z), like heading
+  const live = !!state.live && typeof p.heading === 'number';
+  $('#target-arrow').style.transform = `rotate(${live ? bearing - p.heading : bearing}deg)`;
+  $('#target-dist').textContent = fmtDist(d);
+  const dy = tg.y != null && p.y != null ? Math.round(tg.y - p.y) : 0;
+  $('#target-dy').textContent = Math.abs(dy) >= TARGET_DY_SHOWN ? (dy > 0 ? `▲ ${dy} m` : `▼ ${-dy} m`) : '';
+  hud.title = t(live ? 'target.hudLive' : 'target.hudMap');
+}
+
+// ---------- Teleport (from ali-ee's fork): with the game live on this PC, a popup's "Teleport here" (and "Teleport
+// to the start" for a Korok race or flower trail) asks the server to send Savage Wind's `goto`. The buttons show only
+// while the game answers live (body.game-live) and never on other devices (the server refuses them anyway).
+async function teleport(at) {
+  if (!state.live) { toast(t('tp.notLive')); return; }
+  try {
+    const r = await post('/api/teleport', { x: at.x, y: at.y, z: at.z });
+    if (r.ok) { map.closePopup(); toast(t('tp.going')); if (!state.follow) setFollow(true); }
+    else toast(r.error === 'not_running' ? t('tp.notLive') : t('tp.failed', { error: r.error || '' }));
+  } catch { toast(t('tp.notLive')); }
+}
+// The buttons under a place's details. What they point at is kept in popActs under a number, so no position or name
+// has to go through the HTML; only the last few hundred are kept (a popup's content is made when it opens).
+const TGT_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4" stroke="currentColor" stroke-width="1.6"/></svg>';
+const popActs = new Map();
+let popActsN = 0;
+function placeActions(st) {
+  const i = ++popActsN;
+  popActs.set(i, st);
+  if (popActs.size > 300) popActs.delete(popActs.keys().next().value);
+  const tp = st.at && st.at.y != null && !REMOTE;
+  return `<div class="acts" data-a="${i}"><button type="button" class="tgt-btn">${TGT_SVG}${esc(t('target.set'))}</button>`
+    + (tp ? `<button type="button" class="tp" data-tp="at" title="${esc(t('tp.warn'))}">${esc(t('tp.here'))}</button>` : '')
+    + (tp && st.start ? `<button type="button" class="tp" data-tp="start" title="${esc(t('tp.warn'))}">${esc(t('tp.start'))}</button>` : '') + '</div>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.acts button');
+  if (!b) return;
+  const st = popActs.get(+b.closest('.acts').dataset.a);
+  if (!st) return;
+  e.stopPropagation();
+  if (b.classList.contains('tgt-btn')) setTarget({ x: st.at.x, y: st.at.y, z: st.at.z, name: st.name });
+  else teleport(b.dataset.tp === 'start' ? st.start : st.at);
+});
+$('#target-clear').onclick = () => setTarget(null);
+// right-click anywhere: a target right there
+map.on('contextmenu', e => {
+  const g = fromLatLng(e.latlng);
+  setTarget({ x: g.x, y: null, z: g.z, name: t('target.spot') });
+});
+renderTarget();
+
 // Live position. Savage Wind started with SAVAGEWIND_CONTROL=7777 answers `pos` on a local port; the server asks it
 // four times a second for /api/live. Fast polls here while it answers, slow ones while it doesn't (game closed or
 // started without the variable), and none while switched off.
@@ -670,6 +757,7 @@ function setLive(p, reason) {
   const was = state.live;
   state.live = p;
   state.liveReason = p ? 'live' : reason || 'missing';
+  document.body.classList.toggle('game-live', !!p && !REMOTE);   // (shows the Teleport buttons)
   if (!!was !== !!p || (was && p && (was.x !== p.x || was.y !== p.y || was.z !== p.z || was.heading !== p.heading))) renderPlayer();
   if (p && !was && isMini()) miniFollow();   // the game came up while the mini map is open
   renderLiveStatus();
@@ -760,6 +848,7 @@ function renderSummary() {
 
 // ---------- quests ----------
 const ptLatLng = p => toLatLng({ x: p[0], z: p[2] });
+const ptPos = p => ({ x: p[0], y: p[1], z: p[2] });
 const rawStatus = q => (state.progress && state.progress.quests && state.progress.quests[q.id]) || ['locked', 'NotReady'];
 // "queued": unlocked, but its giver hands out the previous quest of the series first
 function qStatus(q) {
@@ -872,14 +961,14 @@ function renderQuestTargets(focusId) {
     for (const p of secretPoints(x)) {   // (none unless the hidden-goals toggle is on)
       if (layerOf(p[1]) !== state.layer) continue;
       const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'gmk' + (focus ? ' focus' : ''), html: '?', iconSize: [22, 22] }), zIndexOffset: 1050 });
-      stackable(m, { icon: '<b class="g">?</b>', name: x.name, st: '', body: () => `<div class="row">${esc(t('quest.goal'))}</div>` });
+      stackable(m, { icon: '<b class="g">?</b>', name: x.name, st: '', at: ptPos(p), body: () => `<div class="row">${esc(t('quest.goal'))}</div>` });
       questLayer.addLayer(m);
     }
     if (st === 'active' && (state.qtargets || focus)) {
       for (const p of targetPoints(x)) {
         if (layerOf(p[1]) !== state.layer) continue;
         const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'qmk' + (focus ? ' focus' : ''), iconSize: [26, 26] }), zIndexOffset: 1000 });
-        stackable(m, { icon: '<b class="q"></b>', name: x.name, st: '', body: () => `<div class="row">${esc(t('quest.inProgress'))}</div>
+        stackable(m, { icon: '<b class="q"></b>', name: x.name, st: '', at: ptPos(p), body: () => `<div class="row">${esc(t('quest.inProgress'))}</div>
           <div class="row">${esc([x.giver, x.region].filter(Boolean).join(' · '))}</div>` });
         questLayer.addLayer(m);
       }
@@ -888,7 +977,7 @@ function renderQuestTargets(focusId) {
       for (const p of startPoints(x).slice(0, approx ? 1 : 4)) {
         if (layerOf(p[1]) !== state.layer) continue;
         const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'smk' + (approx ? ' approx' : '') + (focus ? ' focus' : ''), html: '!', iconSize: [22, 22] }), zIndexOffset: 900 });
-        stackable(m, { icon: '<b class="s">!</b>', name: x.name, st: '', body: () => `
+        stackable(m, { icon: '<b class="s">!</b>', name: x.name, st: '', at: ptPos(p), body: () => `
           <div class="row">${QSTATUS[st]}${x.giver ? ` · ${esc(x.giver)}` : ''}${x.region ? ` · ${esc(x.region)}` : ''}</div>
           <div class="row">${esc(approx ? t('quest.approx') : t('quest.giverSpot'))}</div>` });
         questLayer.addLayer(m);
@@ -1033,7 +1122,7 @@ function showOutfitSource(id, i) {
     : s.type === 'chest' ? t('outfit.chest', { place: s.place }) : s.type === 'shrine' ? t('outfit.shrine', { place: s.place }) : (s.place || s.text || '');
   for (const pt of s.points) {
     const m = L.marker(ptLatLng(pt), { icon: L.divIcon({ className: 'omk', html: '★', iconSize: [22, 22] }), zIndexOffset: 1100 });
-    stackable(m, { icon: '<b class="o">★</b>', name: p.name, st: '', body: () => `<div class="row">${esc(where)}</div>`,
+    stackable(m, { icon: '<b class="o">★</b>', name: p.name, st: '', at: ptPos(pt), body: () => `<div class="row">${esc(where)}</div>`,
       pop: () => `<div class="pop opop">${outfitImg(p, 'pimg')}<div><h3>${esc(p.name)}</h3><div class="row">${esc(where)}</div></div></div>` });
     outfitLayer.addLayer(m);
   }

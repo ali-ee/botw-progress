@@ -397,3 +397,32 @@ body.mini .mini-back { display: grid; }
   background: radial-gradient(circle at 50% 45%, #313b44, #1c2329 72%); border: 1px solid var(--line); }
 .opop { display: flex; gap: 10px; align-items: center; }
 .opop .pimg { width: 56px; height: 56px; object-fit: contain; flex: none; }
+
+/* the target (from Hyrule Compass): a ring, a dashed line from Link, and the arrow at the bottom (over the game in the
+   mini map too) */
+.target-hud { position: absolute; z-index: 850; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex;
+  align-items: center; gap: 8px; padding: 5px 8px 5px 10px; border-radius: 999px; background: rgba(20, 18, 14, .88);
+  border: 1px solid #ffd23f; color: #f3ecd8; box-shadow: 0 2px 10px rgba(0,0,0,.5); max-width: calc(100% - 110px); }
+.target-hud[hidden] { display: none; }
+.target-hud svg { flex: none; transition: transform .25s linear; }
+.target-hud .tt { line-height: 1.15; min-width: 0; }
+.target-hud b { font-size: 15px; color: #ffd23f; }
+.target-hud #target-dy { font-size: 12px; opacity: .85; }
+.target-hud #target-name { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.target-hud button { flex: none; background: none; border: 0; color: #f3ecd8; font-size: 14px; cursor: pointer; padding: 2px 4px; }
+.target-hud button:hover { color: #ffd23f; }
+body.mini .target-hud { bottom: 6px; padding: 3px 6px 3px 8px; max-width: calc(100% - 60px); }
+body.mini .target-hud svg { width: 26px; height: 26px; }
+.tgt i { display: block; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ffd23f; box-sizing: border-box;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 12px #ffd23f; animation: tgtpulse 1.4s ease-in-out infinite; }
+@keyframes tgtpulse { 50% { transform: scale(.7); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .tgt i { animation: none; } }
+
+/* a place's buttons: Set as target, and (only while the game is live on this PC) Teleport (from ali-ee's fork) */
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.acts button { padding: 3px 9px; border-radius: 999px; background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
+.acts .tgt-btn { border: 1px solid #ffd23f; color: #ffd23f; display: inline-flex; align-items: center; gap: 5px; }
+.acts .tgt-btn:hover { background: #ffd23f; color: #1a1400; }
+.acts .tp { display: none; border: 1px solid #5adcff; color: #5adcff; }
+.acts .tp:hover { background: #5adcff; color: #0b1a20; }
+body.game-live .acts .tp { display: inline-block; }

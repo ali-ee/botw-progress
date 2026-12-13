@@ -487,6 +487,8 @@ LIVE_POLL_S = 0.25      # four times a second while the game answers
 LIVE_STALE_S = 2.0      # no good answer for this long: not live any more
 LIVE_IDLE_S = 6.0       # stop asking the game when no page has asked /api/live for this long
 LIVE_TIMEOUT_S = 1.5    # connect and reply timeout; a reply normally comes within one frame
+TELEPORT_TIMEOUT_S = 5.0   # `goto` answers once it has started the move
+TELEPORT_LIFT_M = 2.0   # Link is put this far above the spot and drops onto the ground (Savage Wind's own lift is 1-3)
 _YAW = re.compile(r'(?:^|\s)yaw=(-?\d+(?:\.\d+)?)(?:\s|$)')
 
 
@@ -531,10 +533,12 @@ def parse_pos_reply(line):
 class LiveGame:
     """Link's position right now, from a running Savage Wind's local control socket (127.0.0.1, only when the game
     was started with SAVAGEWIND_CONTROL=<port>). Text in, one JSON line out. That port also takes developer
-    commands, so this only ever sends `pos`, which only reads. A thread asks four times a second while a page wants
-    the live position (it polls /api/live) and nothing at all otherwise; while the game isn't there it tries again
-    after 1, 2, 4 ... up to 10 seconds. A connection that stops answering is closed and opened anew."""
-    REQUEST = b'pos\n'   # the one command sent, ever
+    commands: the poller only ever sends `pos`, which only reads, and teleport() sends `goto` when the person asks
+    for it on this PC (a Teleport button; /api/teleport refuses other devices like every POST). A thread asks four
+    times a second while a page wants the live position (it polls /api/live) and nothing at all otherwise; while the
+    game isn't there it tries again after 1, 2, 4 ... up to 10 seconds. A connection that stops answering is closed
+    and opened anew."""
+    REQUEST = b'pos\n'   # the one command the poller sends
 
     def __init__(self, port):
         self.port = port
@@ -561,6 +565,36 @@ class LiveGame:
                     out['age_ms'] = round(age * 1000)
             out['port'] = self.port
             return out
+
+    def teleport(self, x, y, z):
+        """Move Link to x y z with Savage Wind's `goto` (it waits for the ground there to load, a few seconds). Its
+        own connection, so the poller's replies don't mix with this one. y is lifted by TELEPORT_LIFT_M: a target
+        below the ground makes Link fall, and many things sit at ground level or in it."""
+        try:
+            x, y, z = (float(v) for v in (x, y, z))
+        except (TypeError, ValueError):
+            return {'ok': False, 'error': 'bad position'}
+        if not all(abs(v) < 10000 for v in (x, y, z)):   # Hyrule is about ±6000 across (also rejects nan and inf)
+            return {'ok': False, 'error': 'bad position'}
+        y += TELEPORT_LIFT_M
+        try:
+            with socket.create_connection(('127.0.0.1', self.port), timeout=TELEPORT_TIMEOUT_S) as sock:
+                sock.sendall(f'goto {x:.2f} {y:.2f} {z:.2f}\n'.encode())
+                buf = b''
+                while b'\n' not in buf and len(buf) < 65536:
+                    chunk = sock.recv(4096)
+                    if not chunk:
+                        break
+                    buf += chunk
+        except OSError:   # refused (game not running or not started with SAVAGEWIND_CONTROL), timed out
+            return {'ok': False, 'error': 'not_running'}
+        try:
+            d = json.loads(buf.split(b'\n', 1)[0].decode('utf-8', 'replace'))
+        except ValueError:
+            return {'ok': False, 'error': 'unreadable'}
+        if not isinstance(d, dict) or not d.get('ok'):
+            return {'ok': False, 'error': str((d if isinstance(d, dict) else {}).get('error') or 'failed')[:200]}
+        return {'ok': True}
 
     def _set(self, r):
         with self.lock:
@@ -1314,6 +1348,8 @@ def make_handler(state, server_ref, remote=False):
                     self.send_json(Game.choose(state))
                 elif p == '/api/game/start':
                     self.send_json(Game.start(state))
+                elif p == '/api/teleport':   # Savage Wind's `goto` through its control port (this PC only)
+                    self.send_json(state.live.teleport(body.get('x'), body.get('y'), body.get('z')))
                 elif p == '/api/quit':
                     self.send_json({'ok': True})
                     threading.Thread(target=lambda: (time.sleep(0.3), Ui.quit(server_ref[0])), daemon=True).start()

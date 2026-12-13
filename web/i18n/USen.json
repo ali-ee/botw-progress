@@ -351,5 +351,17 @@
   "quest.inProgress": "In progress",
   "sum.shrines": "Shrines",
   "sum.towers": "Towers",
-  "sum.beasts": "Divine Beasts"
+  "sum.beasts": "Divine Beasts",
+  "target.set": "Set as target",
+  "target.spot": "Marked spot",
+  "target.clear": "Clear the target",
+  "target.arrived": "Arrived: {name}",
+  "target.hudLive": "The arrow turns with the camera: straight up is straight ahead",
+  "target.hudMap": "The arrow points on the map (north is up)",
+  "tp.here": "Teleport here",
+  "tp.start": "Teleport to the start",
+  "tp.going": "Teleporting… Link lands once the ground there has loaded.",
+  "tp.warn": "Stand still first: not while riding, in a cutscene or a loading screen",
+  "tp.notLive": "Teleport needs the game running live (start it from the Play button).",
+  "tp.failed": "The game didn't teleport: {error}"
 }
