@@ -31,12 +31,17 @@ You need Savage Wind set up with your game files (game version 1.9.0, with or wi
 1. Download `BotWProgressMap.exe` from [Releases](../../releases/latest) and double-click it (it isn't code-signed:
    *More info* → *Run anyway*). On Linux or a Steam Deck in Desktop Mode: `BotWProgressMap-linux-x86_64`,
    `chmod +x` it and run it. Or [run it from source](docs/development.md).
+
+   Experimental, for the systems Savage Wind also runs on: AppImages for Linux (`x86_64`, and `aarch64` for ARM64)
+   and a macOS app for Apple Silicon (`BotWProgressMap-macos-arm64.zip`; not notarised: Control-click → *Open* the
+   first time).
 2. Pick your Savage Wind folder on the setup page (the app usually finds it).
 3. Click **Set up**. It builds the map, collectibles and quests from your game files (a minute or two), then the
    map opens with your progress.
 
 It only reads your game and save files and never writes to them. Settings and the data built from your game files
-are in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`); delete that folder to reset.
+are in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`, macOS:
+`~/Library/Application Support/BotWProgressMap`); delete that folder to reset.
 
 ## Documentation
 

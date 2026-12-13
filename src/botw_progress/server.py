@@ -1,6 +1,7 @@
 """BotW Progress Map: a local web app showing your Breath of the Wild progress from your Savage Wind saves.
 
-    BotWProgressMap.exe (Windows) or ./BotWProgressMap-linux-x86_64 (Linux)
+    BotWProgressMap.exe (Windows), BotWProgressMap-linux-<arch>.AppImage or ./BotWProgressMap-linux-x86_64 (Linux),
+    BotW Progress Map.app (macOS)
     (or from source: uv run botw-progress [--save-dir DIR] [--port 8788] [--no-browser])
 
 On first start the page shows a setup screen: pick the Savage Wind data folder (the one with extracted/ and
@@ -31,7 +32,21 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from . import gamelang, savefile
-from .paths import APP_NAME, ASSETS, CONFIG, DATA, FROZEN, GAME_EXE, LOG, PORTABLE, PORTABLE_NOTE, VERSION, WEB, WINDOWS
+from .paths import (
+    APP_NAME,
+    ASSETS,
+    CONFIG,
+    DATA,
+    FROZEN,
+    GAME_EXE,
+    LOG,
+    MACOS,
+    PORTABLE,
+    PORTABLE_NOTE,
+    VERSION,
+    WEB,
+    WINDOWS,
+)
 
 APP_ID = 'botw-progress-map'
 # The types of the files the page loads, fixed here instead of guessed: mimetypes asks the Windows registry,
@@ -449,9 +464,12 @@ def inspect(path):
 
 
 def recomp_last_install():
-    """Savage Wind's data folder from SAVAGEWIND_DATA_ROOT, or on Linux its default ~/.local/share/savagewind."""
+    """Savage Wind's data folder from SAVAGEWIND_DATA_ROOT, or its default: ~/.local/share/savagewind on Linux,
+    ~/Library/Application Support/local.savagewind on macOS."""
     if os.environ.get('SAVAGEWIND_DATA_ROOT'):
         return Path(os.environ['SAVAGEWIND_DATA_ROOT'])
+    if MACOS:
+        return Path.home() / 'Library' / 'Application Support' / 'local.savagewind'
     if not WINDOWS:
         return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'savagewind'
     return None
@@ -1123,12 +1141,17 @@ def game_process_running():
         return False
 
 
+APPIMAGE_VARS = ('APPIMAGE', 'APPDIR', 'ARGV0', 'OWD')  # set by the AppImage runtime for the app it runs
+
+
 def unbundled_env(env, bundle):
     """`env` for a program the packaged app starts, without the app's own unpacked folder (`bundle`, PyInstaller's
     _MEIPASS) in its library search path: a game that loads DLLs or .so files from there keeps them open, so the app
     can't remove the folder when it closes ("Failed to remove temporary directory"), or runs with the wrong library.
-    On Linux, PyInstaller keeps the path from before it started as LD_LIBRARY_PATH_ORIG."""
-    env = dict(env)
+    On Linux, PyInstaller keeps the path from before it started as LD_LIBRARY_PATH_ORIG. Run from an AppImage, the
+    variables its runtime sets about this app (APPIMAGE, APPDIR...) are left out too, so the game doesn't take them
+    for its own (Savage Wind's AppImage updates itself)."""
+    env = {k: v for k, v in env.items() if k not in APPIMAGE_VARS}
     if not bundle:
         return env
 

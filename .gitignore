@@ -12,6 +12,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!/botw-progress.spec
 webview/
 .venv/
 # semantic-release writes the version it found here (.releaserc.json)

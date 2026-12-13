@@ -15,6 +15,17 @@ import sys
 DOWNLOADS = [
     ('Windows', 'BotWProgressMap.exe', "double-click it (the exe isn't code-signed: *More info* → *Run anyway*)"),
     ('Linux, Steam Deck', 'BotWProgressMap-linux-x86_64', '`chmod +x` it and run it; the map opens in your browser'),
+    (
+        'Linux, Steam Deck (experimental)',
+        'BotWProgressMap-linux-x86_64.AppImage',
+        'the same as an AppImage: `chmod +x` it and run it',
+    ),
+    ('Linux ARM64 (experimental)', 'BotWProgressMap-linux-aarch64.AppImage', '`chmod +x` it and run it'),
+    (
+        'macOS, Apple Silicon (experimental)',
+        'BotWProgressMap-macos-arm64.zip',
+        "unzip it, move the app to Applications; it isn't notarised: Control-click it → *Open* the first time",
+    ),
 ]
 
 

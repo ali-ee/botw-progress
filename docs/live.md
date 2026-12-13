@@ -21,7 +21,8 @@ start "" "%~dp0savagewind.exe"
 ```
 
 and start the game with it. On Linux: `SAVAGEWIND_CONTROL=7777 ./Savage_Wind-<version>.AppImage`, or pick the
-AppImage in *Choose game…* and use ▶ Play.
+AppImage in *Choose game…* and use ▶ Play. On macOS (experimental) live position hasn't been tried: ▶ Play can't
+start the Savage Wind app yet.
 
 The game then listens on `127.0.0.1` only, and the app asks it `pos` four times a second while the map is open. The
 only other command it sends is `goto`, when you press *Teleport* (below). That port also unlocks Savage Wind's

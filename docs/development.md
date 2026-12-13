@@ -33,8 +33,30 @@ uv run pytest --cov         # tests in tests/, with coverage
 Tests never use the game's files or a real save: they build what they need in a temporary folder from made-up
 values.
 
-Building a single-file app: `build_exe.bat` (Windows) or `sh build_linux.sh` (Linux). Both run PyInstaller from the
-`build` dependency group with `uv run --locked`.
+## Building the app
+
+[PyInstaller](https://pyinstaller.org/) builds the app for the system it runs on, from `botw-progress.spec`
+(PyInstaller's build file: what goes in, and the differences per system):
+
+```
+uv run --locked --group build pyinstaller --noconfirm --clean botw-progress.spec
+```
+
+| System | `dist/` | Release |
+|---|---|---|
+| Windows x64 | `BotWProgressMap.exe` (one file, the map in its own window) | supported |
+| Linux x86_64 | `BotWProgressMap-linux-x86_64` (one file, the map in the browser) | supported |
+| Linux x86_64, aarch64 | `BotWProgressMap/` (one folder), for the AppImage | experimental |
+| macOS, Apple Silicon | `BotW Progress Map.app`, zipped for the release | experimental |
+
+The AppImage is made from the one-folder build with [appimagetool](https://github.com/AppImage/appimagetool)
+(download it for your machine): `uv run python tools/make_appimage.py --appimagetool ./appimagetool-x86_64.AppImage`
+writes `dist/BotWProgressMap-linux-<arch>.AppImage` (the `.desktop` file and `AppRun` are in `packaging/linux/`).
+
+These are the systems Savage Wind runs on (Windows and Linux x86-64; Linux ARM64 and Apple Silicon Macs
+experimentally). Build Linux on the oldest system to support: the app needs its glibc or newer (the release builds
+on Ubuntu 22.04: glibc 2.35, as Savage Wind). The release workflow builds each in its own job and smoke-tests it; an
+experimental build that fails leaves its file out of the release instead of stopping it.
 
 ## Game data stays out of the repository
 

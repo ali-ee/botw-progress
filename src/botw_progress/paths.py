@@ -1,8 +1,9 @@
 r"""Where things live. Running from source: the data in the repository folder (the one with pyproject.toml), the
 web files in the package. As the packaged app: web files inside the
-bundle, data (assets, config, log) in %LOCALAPPDATA%\BotWProgressMap on Windows and in
-$XDG_DATA_HOME/BotWProgressMap (~/.local/share/BotWProgressMap) on Linux. Portable mode: a portable.txt
-next to the packaged app keeps the data in that folder instead (if it can be written to)."""
+bundle, data (assets, config, log) in %LOCALAPPDATA%\BotWProgressMap on Windows, in
+~/Library/Application Support/BotWProgressMap on macOS and in $XDG_DATA_HOME/BotWProgressMap
+(~/.local/share/BotWProgressMap) on Linux. Portable mode: a portable.txt next to the packaged app (on Linux next to
+the AppImage) keeps the data in that folder instead (if it can be written to)."""
 
 import os
 import sys
@@ -17,13 +18,15 @@ BUNDLE = Path(getattr(sys, '_MEIPASS', HERE))
 WEB = BUNDLE / 'web'
 
 WINDOWS = os.name == 'nt'
+MACOS = sys.platform == 'darwin'
 GAME_EXE = 'savagewind.exe' if WINDOWS else 'savagewind'  # Savage Wind's game binary in its folder
 
 # Portable mode: portable.txt next to the packaged app keeps everything in the app's own folder.
 PORTABLE = False
 PORTABLE_NOTE = ''  # why portable.txt was ignored; logged at startup (the log isn't open yet here)
 if FROZEN:
-    _exe_dir = Path(sys.executable).resolve().parent
+    # An AppImage runs from a read-only mount: the folder that counts is the AppImage's own ($APPIMAGE).
+    _exe_dir = Path(os.environ.get('APPIMAGE') or sys.executable).resolve().parent
     if (_exe_dir / 'portable.txt').is_file():
         try:
             _probe = _exe_dir / '.write-test'
@@ -37,6 +40,8 @@ if PORTABLE:
     DATA = _exe_dir
 elif FROZEN and WINDOWS:
     DATA = Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local') / APP_NAME
+elif FROZEN and MACOS:
+    DATA = Path.home() / 'Library' / 'Application Support' / APP_NAME
 elif FROZEN:
     DATA = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / APP_NAME
 else:

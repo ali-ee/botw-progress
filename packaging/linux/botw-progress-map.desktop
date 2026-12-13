@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BotW Progress Map
+Comment=Your Breath of the Wild progress in Savage Wind, on a map
+Exec=botw-progress
+Icon=botw-progress-map
+Categories=Game;Utility;
+Terminal=false

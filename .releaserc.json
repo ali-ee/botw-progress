@@ -16,7 +16,10 @@
     ["@semantic-release/github", {
       "assets": [
         { "path": "dist/BotWProgressMap.exe", "label": "BotWProgressMap.exe (Windows)" },
-        { "path": "dist/BotWProgressMap-linux-x86_64", "label": "BotWProgressMap-linux-x86_64 (Linux)" }
+        { "path": "dist/BotWProgressMap-linux-x86_64", "label": "BotWProgressMap-linux-x86_64 (Linux)" },
+        { "path": "dist/BotWProgressMap-linux-x86_64.AppImage", "label": "BotWProgressMap-linux-x86_64.AppImage (Linux, experimental)" },
+        { "path": "dist/BotWProgressMap-linux-aarch64.AppImage", "label": "BotWProgressMap-linux-aarch64.AppImage (Linux ARM64, experimental)" },
+        { "path": "dist/BotWProgressMap-macos-arm64.zip", "label": "BotWProgressMap-macos-arm64.zip (macOS, Apple Silicon, experimental)" }
       ],
       "successComment": false,
       "failComment": false,

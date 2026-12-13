@@ -96,10 +96,11 @@ app's own interface is in English for now.
 **Updates:** when a new version is out, a notice links to it (**⚙** → *Updates* turns the check off).
 
 **Where the data lives:** settings and the data built from your game files are kept in
-`%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`); delete that folder to reset.
+`%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`, macOS:
+`~/Library/Application Support/BotWProgressMap`); delete that folder to reset.
 
 **Portable mode:** to keep everything next to the exe instead (on a USB stick, say), create an empty file named
-`portable.txt` next to `BotWProgressMap.exe` (Linux: next to the binary). Settings, the built map data, the log and
+`portable.txt` next to `BotWProgressMap.exe` (Linux: next to the binary or the AppImage; not on macOS). Settings, the built map data, the log and
 the window's browser data then live in that folder, and **⚙** shows the folder with *(portable)*. To keep what you
 already have, copy the contents of `%LOCALAPPDATA%\BotWProgressMap` into that folder first. If the folder can't be
 written to (e.g. inside `Program Files`), the app ignores `portable.txt` and uses the normal folder (`app.log` says
