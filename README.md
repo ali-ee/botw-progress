@@ -62,3 +62,8 @@ are in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`
 - To the forks [Hyrule Compass](https://github.com/Talha-Gencan/Hyrule-Compass) and
   [ali-ee/botw-progress](https://github.com/ali-ee/botw-progress), where the target arrow, teleport, region names,
   Captured Memories, chest and shrine hints and more first appeared. [Forks](docs/forks.md) has what came from where.
+- To [coenraadhuman](https://github.com/coenraadhuman) for the work since 0.4.1: the game's full-detail map; the
+  forks' features rebuilt to read everything from your own game files, plus the dragons and hidden quest goals; your
+  own markers, also from other devices; a rebuild button; far less CPU while the map is open; uv, Ruff, ty, pytest and
+  habit-hooks; one build for Windows, Linux (with AppImages) and macOS; and releases with a changelog. The
+  [changelog](CHANGELOG.md) and [Forks](docs/forks.md#changes-since-041) have the details.
