@@ -166,7 +166,7 @@ The open issues, one commit per step (PR #7; details in "Plan: open issues" abov
 ### Game files (`gamefiles.py`)
 - Savage Wind keeps the romfs extracted as plain files: `<data>/extracted/romfs`, DLC in `extracted/aoc1` (aoc2
   only has `System`). `Romfs` prefers the DLC copy of a path.
-- `.s*` files are Yaz0 (pure Python decoder; the map tiles take ~13 s in all). `.pack` / `.ssarc` / `.sblarc` are
+- `.s*` files are Yaz0 (pure Python decoder; most of the map tiles' drawing time). `.pack` / `.ssarc` / `.sblarc` are
   SARC, little endian. BYML v2+ little endian. MSBT as in TotK.
 - `Pack/Bootup.pack`: `GameData/gamedata.ssarc` (45,027 flag names), `Map/MainField/Static.smubin`,
   `Layout/Common.sblarc`. `Pack/TitleBG.pack`: the 80 `_Static` map sections, `Quest/QuestProduct.sbquestpack`.
@@ -178,6 +178,16 @@ The open issues, one commit per step (PR #7; details in "Plan: open issues" abov
 ### Map tiles (`maptiles.py`)
 - `UI/MapTex/MainField/MapTex{,1,2,3}_<C>-<R>[_<n>].sbmaptex`: columns `Z, A-K` (west to east), rows `0-9`
   (north to south), 1000 world units each, same grid as TotK. 3000 / 840 / 300 / 135 px.
+- The app draws 300 px (`02`), 840 px (`01`) and the game's full 3000 px (`00`, tiles v2). The 3000 px tiles are
+  cut into 4 x 4 pieces of 750 px (`surface/00/<col*4+i>-<row*4+j>.webp`, `meta.json` `pieces`): a whole one is
+  36 MB in the browser once decoded. The page adds each level on top from its zoom (01 from 1.25, 00 from 2.75) and
+  zooms to 5 when `meta.lods` has `00` (3 otherwise); a level cut into n x n is a layer with native zoom log2(n).
+- Drawn in worker processes (spawn; `multiprocessing.freeze_support()` in `server.py` for the packaged app; if
+  the pool can't start, the rest is drawn one by one). One real 3000 px tile (E-4): Yaz0 0.5 s (0.94 MB -> 4.6 MB),
+  deswizzle + BC1 0.4 s (16-byte GOB runs; per-block copying was 3x slower), WebP method 2 0.8 s (method 4 is about
+  3.5x slower for about the same size). The 3000 px tiles draw more contour lines than the 840 px ones, not just
+  sharper ones. All 360 tiles on a 4-core AMD GX-420GI (low-power embedded CPU): 84 s with 4 workers, 217 s one by
+  one; the old code (840 + 300 px only) took 37 s there. 00 = 49 MB, all built data 59 MB (was 15 MB).
 - No suffix = fully revealed map; `_0` = unexplored blueprint; other numbers = partly revealed (tower region bits).
 - Yaz0 -> BFRES with an embedded BNTX; BC1 sRGB, block linear. The BNTX isn't relocated: mip pointers are 0 and
   relative to the `BRTD` data (`BRTD + 0x10`); reading from 0 shifted every tile by a few GOB columns.

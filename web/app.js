@@ -171,27 +171,40 @@ const map = L.map('map', { crs: L.CRS.Simple, minZoom: -1.5, maxZoom: 3, zoomSna
 const bounds = [[-SIZE, 0], [0, SIZE]];
 const overlays = {};
 // Map built from the game's own map tiles: 12 x 10 tiles of 1000 world units = 125 units in this 1500 px space,
-// rows start 125 px down (z -5000). Two detail levels: 300 px tiles zoomed out, 840 px tiles zoomed in.
+// rows start 125 px down (z -5000). Three detail levels: 300 px tiles zoomed out, 840 px tiles zoomed in, and the
+// game's own 3000 px tiles closest in, cut into 4 x 4 pieces of 750 px (maptiles.PIECES). A level cut into n x n
+// pieces is a layer whose native zoom is log2(n): there a 125 px tile is one piece, and the rows start n tiles down.
 const GameTiles = L.TileLayer.extend({
   // ?v=: a new URL after the tiles are redrawn, so the browser doesn't keep showing cached old tiles
-  getTileUrl(c) { return `/assets/tiles/${this.options.layerName}/${this.options.lod}/${c.x}-${c.y - 1}.webp?v=${state.tileStamp}`; },
+  getTileUrl(c) { return `/assets/tiles/${this.options.layerName}/${this.options.lod}/${c.x}-${c.y - this.options.pieces}.webp?v=${state.tileStamp}`; },
 });
-// The 840 px tiles are added on top from this zoom on. Switched here, not with the layers' minZoom/maxZoom:
-// Leaflet rounds the zoom before checking those, so with quarter-step zooms both layers could be off at
-// once (e.g. 1.25 rounds to 1) and the map went black in places. The 300 px layer always stays underneath,
-// so there's no gap while detailed tiles load.
-const DETAIL_ZOOM = 1.25;
-function gameTileLayer(name) {
-  const common = { layerName: name, tileSize: 125, minNativeZoom: 0, maxNativeZoom: 0, minZoom: -10, maxZoom: 10,
-    noWrap: true, bounds: L.latLngBounds([[-1375, 0], [-125, 1500]]), keepBuffer: 4 };
-  const far = new GameTiles('', { ...common, lod: '02', zIndex: 1 });
-  const near = new GameTiles('', { ...common, lod: '01', zIndex: 2 });
-  const group = L.layerGroup([far]);
-  group.syncDetail = () => {
-    const want = map.getZoom() >= DETAIL_ZOOM;
-    if (want && !group.hasLayer(near)) group.addLayer(near);
-    else if (!want && group.hasLayer(near)) group.removeLayer(near);
+// Each more detailed level is added on top from its zoom on: the 840 px tiles where the 300 px ones get blurry,
+// the 3000 px pieces where the 840 px ones do (840 px per 125 units is sharp up to zoom log2(840 / 125) = 2.75).
+// Switched here, not with the layers' minZoom/maxZoom: Leaflet rounds the zoom before checking those, so with
+// quarter-step zooms both layers could be off at once (e.g. 1.25 rounds to 1) and the map went black in places.
+// The less detailed layers stay underneath, so there's no gap while detailed tiles load.
+const DETAIL_LEVELS = [{ lod: '01', from: 1.25 }, { lod: '00', from: 2.75 }];
+// The 3000 px level is sharp to zoom log2(3000 / 125) = 4.6; without it (tiles from an older version) the map stops at 3
+const MAX_ZOOM = { withFinest: 5, without: 3 };
+function gameTileLayer(name, meta) {
+  const lods = (meta && meta.lods) || ['02', '01'];
+  const pieces = (meta && meta.pieces) || {};
+  const layer = (lod, zIndex) => {
+    const n = pieces[lod] || 1, native = Math.log2(n);
+    return new GameTiles('', { layerName: name, lod, pieces: n, zIndex, tileSize: 125, minNativeZoom: native,
+      maxNativeZoom: native, minZoom: -10, maxZoom: 10, noWrap: true,
+      bounds: L.latLngBounds([[-1375, 0], [-125, 1500]]), keepBuffer: 4 });
   };
+  const group = L.layerGroup([layer('02', 1)]);
+  const detail = DETAIL_LEVELS.filter(d => lods.includes(d.lod)).map((d, i) => ({ ...d, layer: layer(d.lod, i + 2) }));
+  group.syncDetail = () => {
+    for (const d of detail) {
+      const want = map.getZoom() >= d.from;
+      if (want && !group.hasLayer(d.layer)) group.addLayer(d.layer);
+      else if (!want && group.hasLayer(d.layer)) group.removeLayer(d.layer);
+    }
+  };
+  group.maxZoom = lods.includes('00') ? MAX_ZOOM.withFinest : MAX_ZOOM.without;
   return group;
 }
 map.on('zoomend', () => { const o = overlays[state.layer]; if (o && o.syncDetail) o.syncDetail(); });
@@ -200,7 +213,8 @@ async function setupBaseMaps() {
   try { meta = await getJSON('/assets/tiles/meta.json'); } catch {}
   state.tileStamp = meta ? (meta.built || meta.version || 1) : 1;
   // tiles drawn from the player's game files at setup; without them the map stays blank but markers still work
-  for (const l of ['surface']) overlays[l] = gameTileLayer(l);
+  for (const l of ['surface']) overlays[l] = gameTileLayer(l, meta);
+  map.setMaxZoom(overlays.surface.maxZoom);
   state.mapSource = meta ? 'game' : 'none';
   // Icons taken from the player's own game files (build_icons.py); the app's own SVGs otherwise.
   try {
@@ -217,7 +231,7 @@ map.setMaxBounds(L.latLngBounds(bounds).pad(0.2));
 const markerLayer = L.layerGroup().addTo(map);
 const questLayer = L.layerGroup().addTo(map);
 const scaleIcons = () => {
-  const z = map.getZoom(); // -1.5 (whole map) .. 3
+  const z = map.getZoom(); // -1.5 (whole map) .. 5 (3 with tiles from an older version)
   const s = z <= -1 ? 0.5 : z <= 0 ? 0.65 : z <= 1 ? 0.85 : z <= 2 ? 1 : 1.15;
   map.getContainer().style.setProperty('--s', s);
   // which place names show (style.css: #map.lt<n> shows .place.t<n>)

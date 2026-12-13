@@ -1502,4 +1502,8 @@ def focus_running(port, url):
         webbrowser.open(url)
 
 if __name__ == '__main__':
+    # The map tiles are drawn in worker processes (maptiles.build_tiles): in the packaged app those start the exe
+    # again, and this makes them run the worker instead of a second app.
+    import multiprocessing
+    multiprocessing.freeze_support()
     main()

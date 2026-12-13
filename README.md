@@ -63,7 +63,8 @@ its map, collectibles and quests from those files.
    with `extracted` and `save`, e.g. the `SAVAGEWIND_DATA_ROOT` you set). The app looks on your drives and usually
    finds it; otherwise click **Browse…**.
 3. Click **Set up**. It draws the map and finds every shrine, Korok, tower, boss, chest and quest in your own game
-   files (about 20 seconds). Then the map opens with your progress.
+   files (a minute or two: most of it is drawing the map at the game's full detail, on all your CPU cores). Then
+   the map opens with your progress.
 
 **⚙** at the top of the panel changes the game folder, the language, and has *Open in browser* and the phone view.
 Close the window to stop the app; opening the exe again while it runs brings the window to the front. Settings and the
@@ -129,7 +130,7 @@ Building a single-file app: `build_exe.bat` (Windows) or `sh build_linux.sh` (Li
 
 | What | From the game files | Done when (save flag, CRC32 of the name in `game_data.sav`) |
 |---|---|---|
-| Map | `UI/MapTex/MainField/MapTex{1,2}_<col>-<row>.sbmaptex` (Yaz0 BFRES, BC1) | |
+| Map | `UI/MapTex/MainField/MapTex{,1,2}_<col>-<row>.sbmaptex` (Yaz0 BFRES, BC1; 3000, 840 and 300 px) | |
 | Shrines | `Map/MainField/Static.smubin` `LocationMarker` `Icon: Dungeon` | `Clear_DungeonNNN`; found: `Location_DungeonNNN` |
 | Sheikah Towers | `LocationMarker` `Icon: Tower` (`TowerNN`) | `MapTower_NN` |
 | Divine Beasts | `LocationMarker` `Icon: Remains*` | `Clear_Remains<Name>` |
