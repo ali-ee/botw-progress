@@ -126,6 +126,15 @@ Options: `--save-dir DIR` reads saves from another folder (one with `<slot>/game
 
 Building a single-file app: `build_exe.bat` (Windows) or `sh build_linux.sh` (Linux).
 
+**Releases** are made by [semantic-release](https://github.com/semantic-release/semantic-release) from the commit
+messages, so write them as [Conventional Commits](https://www.conventionalcommits.org/): `feat: …` is a new minor
+version, `fix: …` or `perf: …` a patch, `feat!: …` or a `BREAKING CHANGE:` footer a major one; `docs:`, `chore:`,
+`ci:`, `refactor:`, `test:` and `build:` release nothing. On every push to `main`, `.github/workflows/release.yml`
+works out the next version, builds both apps with it (`tools/set_version.py` writes it into `paths.py`), then tags
+`v<version>` and publishes the GitHub release: the commits' changes, plus downloads and docs from
+`tools/release_notes.py`. Don't tag by hand. `VERSION` in `paths.py` is only set in the build; the one committed
+(0.4.1) is what running from source shows.
+
 ## How it works
 
 | What | From the game files | Done when (save flag, CRC32 of the name in `game_data.sav`) |

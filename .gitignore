@@ -14,3 +14,5 @@ dist/
 *.spec
 webview/
 .venv/
+# semantic-release writes the version it found here (.releaserc.json)
+.next-version
