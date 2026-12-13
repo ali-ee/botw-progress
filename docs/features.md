@@ -45,13 +45,13 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 
 ![Spoiler-free mode: everything not found yet is a ?](screenshots/spoiler_free.webp)
 
-**My markers:** mark spots of your own (a farming spot, a puzzle to come back to). Right-click the map and choose
-*Add a marker*, then give it a title, a note if you like, a color and an icon (star, mushroom, plant, animal, ore,
-treasure, weapon or question mark). Hover a marker to see its title; click it for the note, *Edit* and *Delete*.
-They have their own switch at the bottom of the legend: *Show all*, *Hide all* and spoiler-free mode leave them as
-they are, and a search finds them by title or note. They're kept in `markers.json` in the app's data folder, so they
-stay between sessions and are the same in the app window and the browser; your phone shows them but can't change
-them.
+**My markers:** mark spots of your own (a farming spot, a puzzle to come back to). Click *Add a marker* under *My
+markers* at the bottom of the legend, then click the map where it goes (Esc cancels); or right-click the map there and
+choose *Add a marker*. Give it a title, a note if you like, a color and an icon (star, mushroom, plant, animal, ore,
+treasure, weapon or question mark). Hover a marker to see its title; click it for the note, *Edit* and *Delete*. They
+have their own switch at the bottom of the legend: *Show all*, *Hide all* and spoiler-free mode leave them as they are,
+and a search finds them by title or note. They're kept in `markers.json` in the app's data folder, so they stay between
+sessions and are the same in the app window and the browser; your phone shows them but can't change them.
 
 ![Adding a marker of your own: title, note, color and icon, next to markers already on the map](screenshots/markers.webp)
 
@@ -95,9 +95,10 @@ the **same Wi-Fi or network** as your PC can open it. They get the same map, rea
 
 ## Settings
 
-**⚙** at the top of the panel changes the game folder and the language, and has *Open in browser*, the phone view,
-the live position and the update check. Close the window to stop the app; opening the exe again while it runs brings
-the window to the front.
+**⚙** at the top of the panel changes the game folder and the language, and has *Open in browser*, the phone view, the
+live position and the update check. *Rebuild map data* builds the map, names, quests and outfits again from your game
+files (a minute or two), for example after they changed; your saves and your own markers stay as they are. Close the
+window to stop the app; opening the exe again while it runs brings the window to the front.
 
 **Languages:** place, item and quest names and quest texts come from your game files, in the language Savage Wind is
 set to (`text_language` in its `savagewind.ini`); pick another of the game's languages in **⚙** → *Language*. The

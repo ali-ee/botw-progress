@@ -910,6 +910,21 @@ async function loadMine() {
   try { state.mine = (await getJSON('/api/markers')).markers || []; } catch { state.mine = []; }
   renderMine();
 }
+// Add a marker (the legend's button): the next click on the map places it, for a trackpad, touch screen or anyone
+// who doesn't think of right-clicking. Esc or the button again cancels.
+let placingMine = false;
+function setPlacing(on) {
+  placingMine = on;
+  map.getContainer().classList.toggle('placing', on);
+  renderLegend();
+}
+map.on('click', e => {
+  if (!placingMine) return;
+  setPlacing(false);
+  const g = fromLatLng(e.latlng);
+  editMine({ id: newMineId(), x: g.x, y: null, z: g.z, color: 'red', icon: 'star', title: '', note: '' });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && placingMine) setPlacing(false); });
 // Right-click anywhere: a small menu there, to set a target (as before) or add a marker. A phone only reads, so
 // there it sets the target straight away.
 map.on('contextmenu', e => {
@@ -1008,7 +1023,15 @@ function renderLegend() {
   b.innerHTML = `${mineBadge('red', 'star', 24)}<span>${esc(t('mine.legend'))}</span><span class="n">${state.mine.length}</span>`;
   b.onclick = () => { state.mineOff = !state.mineOff; store.set('mineOff', state.mineOff); renderLegend(); renderMine(); };
   el.appendChild(b);
-  if (!REMOTE && !state.mine.length) el.insertAdjacentHTML('beforeend', `<p class="mystery-note">${esc(t('mine.addHint'))}</p>`);
+  if (REMOTE) return;
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'btn mine-place' + (placingMine ? ' on' : '');
+  add.setAttribute('aria-pressed', placingMine);
+  add.innerHTML = `${mineBadge('red', 'star', 14)}${esc(t('mine.add'))}`;
+  add.onclick = () => setPlacing(!placingMine);
+  el.appendChild(add);
+  if (placingMine || !state.mine.length) el.insertAdjacentHTML('beforeend', `<p class="mystery-note">${esc(t(placingMine ? 'mine.place' : 'mine.addHint'))}</p>`);
 }
 
 function namesButton() {
@@ -1676,6 +1699,7 @@ async function openSetup(firstRun) {
     $('#setup-foot').textContent = t('setup.version', { v: st.version }) + (st.install ? t('setup.folder', { path: st.install.path }) : '');
     setup.candidates = st.candidates || [];
     setup.current = st.ready && st.install ? st.install.path : null;
+    $('#rebuild-row').hidden = firstRun || !setup.current;
     $('#lan-step').hidden = firstRun;
     $('#live-step').hidden = firstRun;
     if (!firstRun) loadGame();
@@ -1726,6 +1750,7 @@ $('#browse').onclick = async () => {
 function watchJob() {
   $('#job').hidden = false;
   $('#setup-go').disabled = true;
+  $('#rebuild').disabled = true;
   clearInterval(setup.polling);
   setup.polling = setInterval(async () => {
     let st;
@@ -1740,12 +1765,25 @@ function watchJob() {
       $('#setup-error').textContent = tMsg(j.error);
       $('#setup-go').disabled = false;
       $('#setup-go').textContent = t('setup.retry');
+      $('#rebuild').disabled = false;
     } else if (j.done) {
       $('#job-msg').textContent = j.warning ? t('setup.readyWarn', { warning: tMsg(j.warning) }) : t('setup.ready');
       setTimeout(() => location.reload(), j.warning ? 2500 : 700);
     }
   }, 500);
 }
+
+// Rebuild: the whole setup again with the folder already set up (e.g. after the game files changed).
+$('#rebuild').onclick = async () => {
+  $('#setup-error').hidden = true;
+  try {
+    await post('/api/setup/rebuild', {});
+    watchJob();
+  } catch (e) {
+    $('#setup-error').hidden = false;
+    $('#setup-error').textContent = tMsg(e.message);
+  }
+};
 
 $('#setup-go').onclick = async () => {
   if (!setup.selected) return;

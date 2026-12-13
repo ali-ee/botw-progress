@@ -18,7 +18,8 @@ it shows is read from your own game files, in your game's language. It's the sis
 - **Quests:** all 152, with their status, the adventure log text and where to go next.
 - **Outfits:** every armor piece, where to buy or find it, and what upgrading takes.
 - **Spoiler-free mode:** everything not found yet is a plain **?**.
-- **My markers:** mark your own spots on the map, with a title, a note, a color and an icon.
+- **My markers:** mark your own spots on the map (*Add a marker* in the legend), with a title, a note, a color and an
+  icon.
 - **Live position:** start the game from the app and the map follows Link while you play. Set a **target** and an
   arrow shows the way; **teleport** to any spot on the map.
 - **Mini map** on top of the game, and a read-only view on your **phone**.

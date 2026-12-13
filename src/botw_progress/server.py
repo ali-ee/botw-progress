@@ -785,6 +785,13 @@ class State:
         threading.Thread(target=self._setup_job, args=(info,), daemon=True).start()
         return info
 
+    def rebuild(self):
+        """Build the map, its icons, names, quests and outfits again from the game files (⚙ Settings, Rebuild): the
+        whole setup job with the folder already set up, tiles included."""
+        if not (self.install and self.ready()):
+            raise ValueError('Set up the app first.')
+        return self.start_setup(self.install['path'])
+
     def needs_game_build(self):
         """True when game files are available but the map or its data is missing or from an older version
         (e.g. after an update). The rebuild skips the map tiles when they're already there."""
@@ -1554,6 +1561,9 @@ def make_handler(state, server_ref, remote=False):
                 elif p == '/api/setup/apply':
                     info = state.start_setup(body.get('path', ''))
                     self.send_json({'ok': True, 'info': info})
+                elif p == '/api/setup/rebuild':
+                    state.rebuild()
+                    self.send_json({'ok': True})
                 elif p == '/api/game/choose':  # file window on this PC; the page never sends a path
                     self.send_json(Game.choose(state))
                 elif p == '/api/game/start':

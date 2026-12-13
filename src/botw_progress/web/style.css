@@ -449,5 +449,9 @@ body.game-live .acts .tp { display: inline-block; }
 .acts .mine-new { border: 1px solid #e05a4f; color: #f0a59e; display: inline-flex; align-items: center; gap: 5px; }
 .acts .mine-new:hover { background: #e05a4f; color: #fff; }
 .ctx-popup .leaflet-popup-content { margin: 8px; }
+.btn.mine-place { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 0; padding: 5px 10px; font-size: 12.5px;
+  border-color: #e05a4f; color: #f0a59e; }
+.btn.mine-place:hover, .btn.mine-place.on { background: #e05a4f; color: #fff; }
+.leaflet-container.placing, .leaflet-container.placing .leaflet-interactive { cursor: crosshair; }
 .leaflet-tooltip.mine-tip { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
 .leaflet-tooltip-top.mine-tip::before { border-top-color: var(--line); }
