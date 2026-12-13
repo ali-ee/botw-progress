@@ -32,6 +32,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from . import gamelang, savefile, usermarkers
+from .filecache import FileCache
 from .paths import (
     APP_NAME,
     ASSETS,
@@ -730,6 +731,7 @@ class State:
         self.save_dir: Path | None = None
         self.map_data = self.quests = self.outfits = None
         self.cache = {}
+        self.save_infos = FileCache(savefile.save_info)  # slot list: polled every few seconds
         self.job: dict[str, Any] = {'running': False, 'progress': 0.0, 'message': '', 'error': None, 'done': False}
         port = self.cfg.get('savagewind_control_port', LIVE_PORT)
         self.live = LiveGame(port if isinstance(port, int) and 0 < port < 65536 else LIVE_PORT)
@@ -974,7 +976,7 @@ class State:
             st = f.stat()
             entry = {'slot': int(d.name), 'mtime': st.st_mtime}
             try:
-                entry.update(savefile.save_info(f))
+                entry.update(self.save_infos.get(f))
             except (savefile.SaveError, OSError, struct.error) as e:
                 entry['error'] = str(e)
             out.append(entry)
