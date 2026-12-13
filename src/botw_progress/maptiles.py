@@ -207,7 +207,7 @@ def build_tiles(romfs, out_dir, lods=('02', '01', '00'), progress=None, workers=
     report = progress or (lambda f, m: None)
     try:
         old = json.loads((out_dir / 'meta.json').read_text(encoding='utf-8')).get('version')
-    except (OSError, ValueError):
+    except OSError, ValueError:
         old = TILES_VERSION
     if old != TILES_VERSION:
         shutil.rmtree(out_dir, ignore_errors=True)

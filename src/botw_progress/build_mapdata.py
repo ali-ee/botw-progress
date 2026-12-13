@@ -500,7 +500,7 @@ def dragon_drops(rf, actor):
         files = gamefiles.sarc(rf.read(f'Actor/Pack/{actor}.sbactorpack'))
         ai = gamefiles.aamp(files[f'Actor/AIProgram/{actor}.baiprog'])
         drop = gamefiles.aamp(next(d for n, d in files.items() if n.startswith('Actor/DropTable/')))
-    except (FileNotFoundError, KeyError, StopIteration, ValueError):
+    except FileNotFoundError, KeyError, StopIteration, ValueError:
         return []
     header = drop.get(crc('Header'), {})
     tables = {header.get(crc(f'Table{i:02d}')) for i in range(1, (header.get(crc('TableNum')) or 0) + 1)}

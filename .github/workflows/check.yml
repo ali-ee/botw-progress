@@ -1,6 +1,6 @@
 name: Check
 
-# Lint, format, types and tests on every pull request, and on every push to main as the first job of the release
+# Lint, format, types, tests and code habits on every pull request, and on every push to main as the first job of the release
 # workflow (workflow_call), so nothing is built or released unless they pass.
 
 on:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   check:
-    name: Ruff, ty and pytest
+    name: Ruff, ty, pytest and habit-hooks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,3 +30,11 @@ jobs:
         run: uv run ty check --output-format github
       - name: pytest
         run: uv run pytest --cov
+      # habit-hooks (.habit-hooks/config.toml) runs ruff and deptry from the dev group and jscpd from package.json;
+      # the smells already in the code are snoozed (.habit-hooks/snooze.json), anything new fails the check.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: habit-hooks
+        run: uv run habit-hooks --all

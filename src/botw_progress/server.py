@@ -87,14 +87,14 @@ def tiles_current():
             json.loads((ASSETS / 'tiles' / 'meta.json').read_text(encoding='utf-8')).get('version')
             == maptiles.TILES_VERSION
         )
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return False
 
 
 def built_version():
     try:
         return json.loads((ASSETS / 'source.json').read_text(encoding='utf-8')).get('data_version', 1)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
 
@@ -102,7 +102,7 @@ def built_lang():
     """Language the map data and quests were built in (versions before 1.6 always built English)."""
     try:
         return json.loads((ASSETS / 'source.json').read_text(encoding='utf-8')).get('lang', gamelang.DEFAULT)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
 
@@ -119,7 +119,7 @@ def ui_strings(lang):
     for code in reversed(chain):
         try:
             d = json.loads((WEB / 'i18n' / f'{code}.json').read_text(encoding='utf-8'))
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
         for k, v in d.items():
             if isinstance(v, dict):  # nested tables: messages from the server, labels in the map data
@@ -532,7 +532,7 @@ def detect_installs():
 def load_config():
     try:
         return json.loads(CONFIG.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
 
 
@@ -581,7 +581,7 @@ def parse_pos_reply(line):
         return {'live': False, 'in_world': False, 'reason': 'unreadable'}
     try:
         x, y, z = (float(data[k]) for k in ('x', 'y', 'z'))
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return {'live': False, 'in_world': False, 'reason': 'unreadable'}
     if not all(abs(v) < 100000 for v in (x, y, z)):  # also rejects nan and inf
         return {'live': False, 'in_world': False, 'reason': 'unreadable'}
@@ -638,7 +638,7 @@ class LiveGame:
         below the ground makes Link fall, and many things sit at ground level or in it."""
         try:
             x, y, z = (float(v) for v in (x, y, z))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return {'ok': False, 'error': 'bad position'}
         if not all(abs(v) < 10000 for v in (x, y, z)):  # Hyrule is about ±6000 across (also rejects nan and inf)
             return {'ok': False, 'error': 'bad position'}
@@ -891,7 +891,7 @@ class State:
 
         try:
             meta = json.loads((ASSETS / 'gameicons' / 'meta.json').read_text(encoding='utf-8'))
-        except (OSError, ValueError):
+        except OSError, ValueError:
             return True
         return meta.get('version') != build_icons.VERSION
 
@@ -1035,7 +1035,7 @@ def _desktop_folder_dialog(start, title, directory=True):
             continue
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError, subprocess.TimeoutExpired:
             continue
         if r.returncode == 0:
             return True, r.stdout.strip() or None
@@ -1139,7 +1139,7 @@ def game_process_running():
             return 'savagewind.exe' in r.stdout.lower()
         r = subprocess.run(['pgrep', '-x', 'savagewind'], capture_output=True, timeout=5)
         return r.returncode == 0
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError, subprocess.TimeoutExpired:
         return False
 
 
@@ -1419,7 +1419,7 @@ def make_handler(state, server_ref, remote=False):
                 inside = any(path.is_relative_to(base.absolute()) for base in (WEB, ASSETS))
                 if '..' in path.parts or not inside or not path.is_file():
                     raise FileNotFoundError
-            except (FileNotFoundError, OSError, ValueError):
+            except FileNotFoundError, OSError, ValueError:
                 self.send_error(404)
                 return
             data = path.read_bytes()
@@ -1669,7 +1669,7 @@ def already_running(host, port):
     try:
         with urllib.request.urlopen(f'http://{host}:{port}/api/ping', timeout=1.5) as r:
             return json.loads(r.read()).get('app') == APP_ID
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return False
 
 
@@ -1804,7 +1804,7 @@ def focus_running(port, url):
         )
         with urllib.request.urlopen(req, timeout=3) as r:
             json.loads(r.read())
-    except (OSError, ValueError):
+    except OSError, ValueError:
         webbrowser.open(url)
 
 

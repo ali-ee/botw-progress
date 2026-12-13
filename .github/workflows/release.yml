@@ -160,6 +160,11 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+      # semantic-release runs tools/set_version.py and tools/release_notes.py: they need the project's Python, not
+      # the older one on the runner.
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
       - uses: actions/download-artifact@v8
         with:
           path: dist

@@ -28,7 +28,26 @@ uv run ruff check --fix     # lint (Ruff)
 uv run ruff format          # format: 120 columns, single quotes
 uv run ty check             # types (ty), for Windows and Linux code alike
 uv run pytest --cov         # tests in tests/, with coverage
+uv run habit-hooks          # code habits (habit-hooks); run bun install once first, for jscpd
 ```
+
+[habit-hooks](https://github.com/habit-hooks/habit-hooks) looks for structural smells: functions that are too long
+or too complex, too many parameters, deep nesting, oversized files, unused code and dependencies, duplicated code.
+It runs Ruff and deptry from the dev group and jscpd from `package.json`, settings in `.habit-hooks/config.toml`.
+Each finding comes with advice on how to fix it. The smells already in the code when it was added are snoozed:
+`.habit-hooks/snooze.json` lists their files, so only new ones fail the check. After refactoring a snoozed file, take
+its snooze out again:
+
+```
+uv run habit-sensors --all --no-snooze | uv run habit-snooze --prune   # drop snoozes that no longer find anything
+uv run habit-snooze --list                                             # what is still snoozed
+```
+
+Snoozing a new finding (`uv run habit-sensors --all | uv run habit-snooze --snooze`) is the owner's decision, not a
+way to make the check pass.
+
+The project uses the newest stable Python (`.python-version`; `requires-python` and Ruff's `target-version` follow
+it). uv downloads it if your system doesn't have it.
 
 Tests never use the game's files or a real save: they build what they need in a temporary folder from made-up
 values.

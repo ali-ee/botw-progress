@@ -29,12 +29,23 @@ app for the docs, never data the app reads.
 - Code passes `uv run ruff check`, `uv run ruff format --check`, `uv run ty check` and `uv run pytest` (config in
   `pyproject.toml`, run by `.github/workflows/check.yml`). Fix what they report rather than silencing it; a `noqa`
   or `ty: ignore` says why.
+- Python is the newest stable release (`.python-version`, `requires-python`, Ruff's `target-version`): use its
+  syntax freely.
 
-## Release tooling
+## Code habits (habit-hooks)
 
-- semantic-release runs with [bun](https://bun.sh), not Node.js or npm: `package.json` + `bun.lock` (commit both),
-  `bun add -d` to change them, `bun --bun run release` to run it (`docs/development.md`). `node_modules/` is never
-  committed.
+- Run `uv run habit-hooks` before calling any work done (it needs `bun install` once, for jscpd), and treat what it
+  reports as work to do: it fails on new structural smells (long or complex functions, too many parameters, deep
+  nesting, oversized files, unused code). Its coaching says how to fix each; fix the shape, not the number.
+- The smells already in the code when it was added are snoozed in `.habit-hooks/snooze.json`. Never snooze a finding,
+  or change `.habit-hooks/config.toml` to quiet one, without the owner's explicit approval. When you refactor a
+  snoozed file, fix its smells and prune the snooze (`docs/development.md`).
+
+## Bun tooling
+
+- semantic-release and jscpd (for habit-hooks) run with [bun](https://bun.sh), not Node.js or npm: `package.json` +
+  `bun.lock` (commit both), `bun add -d` to change them, `bun --bun run release` to run semantic-release
+  (`docs/development.md`). `node_modules/` is never committed.
 
 ## Testing
 
@@ -51,7 +62,7 @@ app for the docs, never data the app reads.
 - Changes to the build (`botw-progress.spec`, `tools/make_appimage.py`, the release workflow): build locally with the
   spec and start what it made (`--no-browser --port <n>`, then `/api/ping`); the release workflow smoke-tests every
   system the same way.
-- Done means all of it passes: Ruff, ty, pytest, and the change seen working.
+- Done means all of it passes: Ruff, ty, pytest, habit-hooks, and the change seen working.
 
 ## Commits
 

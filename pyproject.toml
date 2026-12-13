@@ -6,7 +6,7 @@ version = "1.7.0"
 description = "Breath of the Wild progress map for Savage Wind Recomp, built from your own game files and save"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.15"
 dependencies = [
     "certifi",                # HTTPS for the update check in the packaged app
     "pillow>=10",             # map tiles and pictures to WebP
@@ -21,6 +21,8 @@ botw-progress = "botw_progress.server:run"
 [dependency-groups]
 build = ["pyinstaller>=6.10"]
 dev = [
+    "deptry>=0.25.1",
+    "habit-hooks[python]>=1.5.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
@@ -59,7 +61,7 @@ allowed-unresolved-imports = ["System", "System.**"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py315"
 
 [tool.ruff.lint]
 # pycodestyle, Pyflakes, import order, pyupgrade, bugbear, comprehensions, simplify, Ruff's own.

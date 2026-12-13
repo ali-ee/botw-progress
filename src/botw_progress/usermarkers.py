@@ -73,7 +73,7 @@ def load(path):
     """The kept markers; none when there is no file yet, or it can't be read."""
     try:
         return clean(json.loads(Path(path).read_text(encoding='utf-8')))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return []
 
 

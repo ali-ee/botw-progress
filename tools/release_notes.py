@@ -47,7 +47,7 @@ def repo_url():
             text=True,
             cwd=os.path.dirname(os.path.abspath(__file__)),
         ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
+    except OSError, subprocess.CalledProcessError:
         remote = ''
     m = REMOTE.match(remote)
     if not m:
