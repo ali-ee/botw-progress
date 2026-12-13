@@ -2,7 +2,7 @@
 
 ## The map
 
-![The map around Kakariko: what's still missing, with a shrine's name and trial](screenshots/map.webp)
+![The map around Fort Hateno: what's still missing, with place names and a shrine's popup](screenshots/map.webp)
 
 The map of Hyrule at the game's full detail (its 3000 px map tiles, zoom to 5), with what you have and haven't
 found: Korok seeds, shrines (including ones you found but haven't finished), Sheikah Towers, Divine Beasts, Great

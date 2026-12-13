@@ -2,7 +2,7 @@
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/phatnguyen-v1)
 
-![The map around Kakariko: what's still missing, with a shrine's name and trial](docs/screenshots/map.webp)
+![The map around Fort Hateno: what's still missing, with place names and a shrine's popup](docs/screenshots/map.webp)
 
 A companion app for [Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp), the native PC port of
 *Breath of the Wild*. It reads your save and shows on the map of Hyrule what you have and haven't found. Everything
