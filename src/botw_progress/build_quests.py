@@ -13,9 +13,9 @@ import re
 import sys
 from pathlib import Path
 
-from . import gamefiles
+from . import gamefiles, localextras
 from .build_mapdata import Text, crc, game_flags, messages, placed_actors, static_doc
-from .paths import ASSETS
+from .paths import ASSETS, DATA
 
 OUT = ASSETS / 'quests.json'
 CATEGORY = {'Main': 'main', 'Sub': 'shrine', 'Mini': 'side_quest'}
@@ -91,6 +91,9 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
             t = o['Translate']
             where.setdefault(u, []).append([round(t[0], 1), round(t[1], 1), round(t[2], 1)])
 
+    # this fork: exact quest-giver spots from the user's own online-map-ext.json (its quest names are English)
+    spots_ext = localextras.giver_spots(localextras.load(DATA).online_map_ext, objs, where)
+    en = text if lang == 'USen' or not spots_ext else Text(messages(rf, 'USen')[0])
     quests = []
     for i, q in enumerate(pack):
         qid = q['Name']
@@ -126,6 +129,9 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         spots = where.get(giver, [])
         exact = 0 < len(spots) <= 3
         start = spots if exact else next((s['points'] for s in steps if s['points']), [])
+        better = spots_ext.get(localextras.norm(en(f'QuestMsg/QL_{qid}').get(f'QL_{qid}_Name') or ''))
+        if better:
+            start, exact = [better], True
         ready = f'{qid}_Ready'
         quests.append(
             {

@@ -59,6 +59,7 @@
   "pop.lynel": "Not tracked: Lynels come back after every Blood Moon",
   "pop.horse_god": "Brings back a horse that died (the last one registered), for a fee",
   "pop.photo": "Album photo: {place}",
+  "pop.guide": "Hint: {hint}",
   "pop.necklace": "Necklace: {items}",
   "hint.chest.camp": "Locked until the camp is cleared",
   "hint.chest.lookout": "On top of the lookout tower",

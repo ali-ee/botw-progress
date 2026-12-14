@@ -25,3 +25,9 @@ webview/
 htmlcov/
 # semantic-release and its plugins (bun install, from package.json and bun.lock)
 node_modules/
+# This fork's optional local files (localextras.py): a guide's and an online map's data, never committed
+korok_hints.json
+online-map.json
+online-map-ext.json
+# The port used last time when the usual ones were reserved (startport.py)
+port.txt

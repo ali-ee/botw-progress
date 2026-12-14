@@ -18,8 +18,8 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-from . import gamefiles
-from .paths import ASSETS
+from . import gamefiles, localextras
+from .paths import ASSETS, DATA
 
 OUT = ASSETS / 'map_data.json'
 
@@ -798,6 +798,9 @@ def build(extracted, out=OUT, lang='USen', log=print):
     data['dragons'] = dragons(rf, objs, rails, actor_name, lambda t: nearest(t, named))
     data['memories'] = memories(rf, objs, text, flags, Path(out).parent / 'memories')
     data['region_names'] = region_names(rf, places)  # text on the map, not markers: nothing to track
+    extras = localextras.apply_to_map(data, DATA, crc)  # this fork's optional local files (localextras.py)
+    if any(extras.values()):
+        log(f'map data: from local files, Korok types {extras["types"]}, Korok hints {extras["hints"]}')
     data['meta'] = {'lang': lang, 'built': int(time.time())}  # (built: a new URL for the memory photos after a rebuild)
     write(data, out)
     summary = ', '.join(f'{k} {len(v)}' for k, v in data.items() if k != 'meta')

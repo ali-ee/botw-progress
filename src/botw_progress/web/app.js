@@ -469,6 +469,8 @@ function popupRows(cat, o, done, found) {
   // how to get at it, from the game files (build_mapdata.chest_hint, ShrineSeals): only while it's still to do
   if (o.hint && !done) extra += `<div class="row hint">${esc(t('hint.chest.' + o.hint))}</div>`;
   if (o.seal && !done) extra += `<div class="row hint">${esc(t('hint.shrine.' + o.seal, { quest: o.seal_quest || '' }))}</div>`;
+  // this fork: a guide's hint for a Korok, from the user's own korok_hints.json (localextras.py)
+  if (o.guide && !done) extra += `<div class="row hint">${esc(t('pop.guide', { hint: o.guide }))}</div>`;
   if (o.necklace) extra += `<div class="row">${esc(t('pop.necklace', { items: o.necklace.join(', ') }))}</div>`;
   // a dragon: the spring or lake it rises from, the parts it drops, and a tip
   if (o.drops) extra += (o.place ? `<div class="row">${esc(t('pop.dragonRises', { place: o.place }))}</div>` : '')
