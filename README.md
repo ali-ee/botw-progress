@@ -27,6 +27,28 @@ it shows is read from your own game files, in your game's language. It's the sis
 
 More in [Features](docs/features.md) and [Live position, target and teleport](docs/live.md).
 
+## This fork
+
+This is [ali-ee/botw-progress](https://github.com/ali-ee/botw-progress), a fork of
+[phatnguyen-v1/botw-progress](https://github.com/phatnguyen-v1/botw-progress) 1.0.0. It's the same app with:
+
+- **Your own guide and online-map files** (optional, never committed; put them next to the app's data, the
+  repository folder from source or `%LOCALAPPDATA%\BotWProgressMap` for the exe, then *Rebuild the map data* in ⚙):
+  - `korok_hints.json`, a guide's hint per Korok, shown in its popup:
+    `{"<Korok save flag, e.g. MainField_Npc_HiddenKorokGround_3077381654>": {"hint": "text"}, ...}`.
+  - `online-map.json`, an online map's marker export: its `korokTypes` and `korok` rows give every Korok a precise
+    puzzle type (33 kinds).
+  - `online-map-ext.json`, the same map's second export: its quest rows put each quest's start where the quest giver
+    stands.
+- **Teleport** lands Link 0.5 m above the spot instead of 2 m.
+- **Another port when Windows reserves the usual ones:** Hyper-V, WSL and Docker can reserve ranges of ports
+  (`netsh interface ipv4 show excludedportrange protocol=tcp`), and some days that covers 8788-8797, so the app
+  didn't start ("No free port found." in `app.log`). It then takes any free port and keeps it in `port.txt` for
+  next time.
+
+Its built data is marked as this fork's, so when upstream's exe and this one share the data folder, each rebuilds
+what the other built.
+
 ## Get started
 
 You need Savage Wind set up with your game files (game version 1.9.0, with or without the DLC).
