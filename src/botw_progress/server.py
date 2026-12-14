@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from . import gamelang, savefile, usermarkers
+from . import gamelang, savefile, startport, usermarkers
 from .filecache import FileCache
 from .paths import (
     APP_NAME,
@@ -43,6 +43,7 @@ from .paths import (
     LOG,
     MACOS,
     MARKERS,
+    PORT_FILE,
     PORTABLE,
     PORTABLE_NOTE,
     VERSION,
@@ -72,6 +73,9 @@ CONTENT_TYPES = {
 # 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json),
 # 11: dragons
 DATA_VERSION = 11
+# This fork's data (with its local files, localextras.py) is marked as its own: upstream's exe and this one share the
+# data folder, so each rebuilds what the other built instead of taking it as current.
+FORK = 'ali-ee'
 
 
 def have_assets():
@@ -94,9 +98,10 @@ def tiles_current():
 
 def built_version():
     try:
-        return json.loads((ASSETS / 'source.json').read_text(encoding='utf-8')).get('data_version', 1)
+        src = json.loads((ASSETS / 'source.json').read_text(encoding='utf-8'))
     except OSError, ValueError:
         return None
+    return src.get('data_version', 1) if src.get('fork') == FORK else None
 
 
 def built_lang():
@@ -550,7 +555,7 @@ LIVE_STALE_S = 2.0  # no good answer for this long: not live any more
 LIVE_IDLE_S = 6.0  # stop asking the game when no page has asked /api/live for this long
 LIVE_TIMEOUT_S = 1.5  # connect and reply timeout; a reply normally comes within one frame
 TELEPORT_TIMEOUT_S = 5.0  # `goto` answers once it has started the move
-TELEPORT_LIFT_M = 2.0  # Link is put this far above the spot and drops onto the ground (Savage Wind's own lift is 1-3)
+TELEPORT_LIFT_M = 0.5  # Link is put this far above the spot and drops onto the ground (this fork: 0.5, upstream 2)
 _YAW = re.compile(r'(?:^|\s)yaw=(-?\d+(?:\.\d+)?)(?:\s|$)')
 
 
@@ -962,7 +967,9 @@ class State:
                 job['warning'] = (job.get('warning', '') + f' Outfit list not built: {e}').strip()
             # written last: a build cut short is redone on the next start
             (ASSETS / 'source.json').write_text(
-                json.dumps({'map': 'game', 'data_version': DATA_VERSION, 'lang': lang, 'built': time.time()})
+                json.dumps(
+                    {'map': 'game', 'data_version': DATA_VERSION, 'fork': FORK, 'lang': lang, 'built': time.time()}
+                )
             )
             job['progress'], job['message'] = 1.0, 'Done'
             self.reload()
@@ -1738,24 +1745,35 @@ def main():
     print(f'--- {APP_NAME} {VERSION} starting {time.ctime()}')
 
     browse_host = 'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host
-    srv = None
-    for port in range(args.port, args.port + 10):
-        if already_running('127.0.0.1', port):  # second launch: bring the running app to the front
-            print(f'Already running on {port}')
-            if not args.no_browser:
-                focus_running(port, f'http://{browse_host}:{port}/')
-            return
-        try:
-            server_ref = [None]
-            state = State(args.save_dir)
-            srv = Server((args.host, port), make_handler(state, server_ref))
-            server_ref[0] = srv
-            break
-        except OSError:
-            continue
-    if srv is None:
+    # the usual ports, else the one kept from last time, else any free one (startport.py: Windows can reserve them)
+    usual = range(args.port, args.port + 10)
+    server_ref = [None]
+    states = []  # (made once, at the first port that is free to try: not at all when the app already runs)
+
+    def bind(p):
+        if not states:
+            states.append(State(args.save_dir))
+        return Server((args.host, p), make_handler(states[0], server_ref))
+
+    found = startport.open_server(
+        startport.candidates(args.port, startport.read_saved(PORT_FILE)),
+        running=lambda p: already_running('127.0.0.1', p),
+        bind=bind,
+    )
+    if found is None:
         print('No free port found.')
         return
+    kind, port, srv = found
+    if kind == 'running':  # second launch: bring the running app to the front
+        print(f'Already running on {port}')
+        if not args.no_browser:
+            focus_running(port, f'http://{browse_host}:{port}/')
+        return
+    server_ref[0] = srv
+    state = states[0]
+    if port not in usual:
+        print(f'Ports {usual.start}-{usual.stop - 1} are taken or reserved by Windows: using {port}')
+    startport.remember(PORT_FILE, port, usual)
     url = f'http://{browse_host}:{port}/'
     if PORTABLE_NOTE:
         print(PORTABLE_NOTE)
