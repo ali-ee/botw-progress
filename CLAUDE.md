@@ -29,8 +29,8 @@ app for the docs, never data the app reads.
 - Code passes `uv run ruff check`, `uv run ruff format --check`, `uv run ty check` and `uv run pytest` (config in
   `pyproject.toml`, run by `.github/workflows/check.yml`). Fix what they report rather than silencing it; a `noqa`
   or `ty: ignore` says why.
-- Python is the newest stable release (`.python-version`, `requires-python`, Ruff's `target-version`): use its
-  syntax freely.
+- Python 3.14 (`.python-version`, `requires-python`, Ruff's `target-version`); don't raise it without the owner's
+  approval.
 
 ## Code habits (habit-hooks)
 
@@ -49,7 +49,9 @@ app for the docs, never data the app reads.
 
 ## Testing
 
-- New or changed Python logic gets a pytest test in `tests/`, written first: watch it fail, then make it pass. Keep
+- New features get a test (written first), docs and a screenshot. Small fixes only need the checks to pass and the
+  fix seen working.
+- A feature's Python logic gets a pytest test in `tests/`, written first: watch it fail, then make it pass. Keep
   the logic in plain functions in its own module (like `usermarkers.py`) and the HTTP handler in `server.py` a thin
   call to it, so a test reaches every decision without a server.
 - Tests use made-up data in `tmp_path`: never game files, real saves or anything built from them, no network, no
@@ -64,7 +66,7 @@ app for the docs, never data the app reads.
 - Changes to the build (`botw-progress.spec`, `tools/make_appimage.py`, the release workflow): build locally with the
   spec and start what it made (`--no-browser --port <n>`, then `/api/ping`); the release workflow smoke-tests every
   system the same way.
-- Done means all of it passes: Ruff, ty, pytest, habit-hooks, and the change seen working.
+- Done means the checks pass (Ruff, ty, pytest, habit-hooks) and the change is seen working.
 
 ## Commits
 
@@ -86,9 +88,9 @@ app for the docs, never data the app reads.
 - `CHANGELOG.md` is written by semantic-release from the commit messages: never edit it by hand.
 - The version (`pyproject.toml`, `uv.lock`, `src/botw_progress/paths.py`) is written by the release commit with the
   changelog (`tools/set_version.py`): never change it by hand.
-- Every feature a player sees is documented in the same change: a line in the README's feature list, its section in
-  `docs/features.md` (or `docs/live.md` for live position, target and teleport) saying what it does and how to use
-  it, and a screenshot.
+- Every new feature a player sees is documented in the same change: a line in the README's feature list, its
+  section in `docs/features.md` (or `docs/live.md` for live position, target and teleport) saying what it does and
+  how to use it, and a screenshot.
 
 ## Screenshots
 

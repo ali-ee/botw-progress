@@ -46,8 +46,8 @@ uv run habit-snooze --list                                             # what is
 Snoozing a new finding (`uv run habit-sensors --all | uv run habit-snooze --snooze`) is the owner's decision, not a
 way to make the check pass.
 
-The project uses the newest stable Python (`.python-version`; `requires-python` and Ruff's `target-version` follow
-it). uv downloads it if your system doesn't have it.
+The project uses Python 3.14 (`.python-version`; `requires-python` and Ruff's `target-version` follow it). uv
+downloads it if your system doesn't have it.
 
 Tests never use the game's files or a real save: they build what they need in a temporary folder from made-up
 values.

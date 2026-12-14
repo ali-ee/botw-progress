@@ -4,10 +4,13 @@ assets/
 *.sav
 # Local settings and logs
 config.json
+markers.json
 app.log
 __pycache__/
 *.part
 .claude/
+# The owner's own working log
+docs/PROGRESS.md
 # Build output
 build/
 dist/
